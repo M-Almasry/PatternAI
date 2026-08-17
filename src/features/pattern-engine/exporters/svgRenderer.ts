@@ -28,20 +28,22 @@ export function renderPatternSvg(
             : ""
         }
 
-        <!-- Grainline -->
+        <!-- Grainline (Line & Arrows with dedicated stroke, Badge with clean text) -->
         ${
           visibility.grainline && piece.grainline
             ? `
-            <g class="grainline" stroke="#0f766e" stroke-width="2">
-              <!-- Double arrow line -->
-              <line x1="${piece.grainline.start.x}" y1="${piece.grainline.start.y}" x2="${piece.grainline.end.x}" y2="${piece.grainline.end.y}" />
-              <polyline points="${piece.grainline.start.x - 5},${piece.grainline.start.y + 10} ${piece.grainline.start.x},${piece.grainline.start.y} ${piece.grainline.start.x + 5},${piece.grainline.start.y + 10}" fill="none" stroke-width="2" />
-              <polyline points="${piece.grainline.end.x - 5},${piece.grainline.end.y - 10} ${piece.grainline.end.x},${piece.grainline.end.y} ${piece.grainline.end.x + 5},${piece.grainline.end.y - 10}" fill="none" stroke-width="2" />
+            <g class="grainline">
+              <!-- Arrows and central line -->
+              <g stroke="#0d9488" stroke-width="1.8">
+                <line x1="${piece.grainline.start.x}" y1="${piece.grainline.start.y}" x2="${piece.grainline.end.x}" y2="${piece.grainline.end.y}" stroke-dasharray="8 4" />
+                <polyline points="${piece.grainline.start.x - 6},${piece.grainline.start.y + 12} ${piece.grainline.start.x},${piece.grainline.start.y} ${piece.grainline.start.x + 6},${piece.grainline.start.y + 12}" fill="none" stroke-width="2" />
+                <polyline points="${piece.grainline.end.x - 6},${piece.grainline.end.y - 12} ${piece.grainline.end.x},${piece.grainline.end.y} ${piece.grainline.end.x + 6},${piece.grainline.end.y - 12}" fill="none" stroke-width="2" />
+              </g>
               
-              <!-- Grainline Pill Label -->
-              <g transform="translate(${piece.grainline.start.x}, ${(piece.grainline.start.y + piece.grainline.end.y) / 2})">
-                <rect x="-80" y="-12" width="160" height="24" rx="12" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.2" />
-                <text x="0" y="4" fill="#0f766e" font-size="10" font-weight="bold" text-anchor="middle" font-family="system-ui, Tajawal, sans-serif">اتجاه النسيج (Grainline)</text>
+              <!-- Grainline Pill Label (Explicit stroke="none" for clean crisp font) -->
+              <g transform="translate(${piece.grainline.start.x}, ${(piece.grainline.start.y + piece.grainline.end.y) / 2})" stroke="none">
+                <rect x="-95" y="-14" width="190" height="28" rx="14" fill="#ffffff" stroke="#0d9488" stroke-width="1.5" />
+                <text x="0" y="5" fill="#0f766e" font-size="12" font-weight="800" text-anchor="middle" stroke="none" font-family="system-ui, Tajawal, sans-serif">اتجاه النسيج (Grainline)</text>
               </g>
             </g>
           `
@@ -52,11 +54,11 @@ export function renderPatternSvg(
         ${
           visibility.labels
             ? `
-            <g class="labels" font-family="system-ui, Tajawal, sans-serif">
+            <g class="labels" font-family="system-ui, Tajawal, sans-serif" stroke="none">
               <!-- Centered Piece Title Badge -->
-              <g transform="translate(${Math.max(piece.widthMm / 2, 120)}, 40)">
-                <rect x="-130" y="-16" width="260" height="32" rx="16" fill="#f5f5f4" stroke="#d6d3d1" stroke-width="1.5" />
-                <text x="0" y="5" font-size="12" font-weight="900" fill="#1c1917" text-anchor="middle">${piece.name}</text>
+              <g transform="translate(${Math.max(piece.widthMm / 2, 130)}, 40)">
+                <rect x="-140" y="-16" width="280" height="32" rx="16" fill="#ffffff" stroke="#0f766e" stroke-width="1.8" />
+                <text x="0" y="5" font-size="12.5" font-weight="900" fill="#0f766e" text-anchor="middle" stroke="none">${piece.name}</text>
               </g>
 
               <!-- Additional Inner Labels -->
@@ -66,8 +68,9 @@ export function renderPatternSvg(
                     ? `transform="rotate(${lbl.rotation} ${lbl.x} ${lbl.y})"`
                     : "";
                   return `
-                    <g ${transform}>
-                      <text x="${lbl.x}" y="${lbl.y}" font-size="${lbl.fontSize || 12}" font-weight="700" fill="#44403c" text-anchor="middle">
+                    <g ${transform} stroke="none">
+                      <rect x="${lbl.x - 90}" y="${lbl.y - 12}" width="180" height="24" rx="12" fill="#fafaf9" fill-opacity="0.9" stroke="#e7e5e4" stroke-width="1" />
+                      <text x="${lbl.x}" y="${lbl.y + 4}" font-size="${lbl.fontSize || 11.5}" font-weight="700" fill="#1c1917" text-anchor="middle" stroke="none">
                         ${lbl.text}
                       </text>
                     </g>
@@ -89,9 +92,11 @@ export function renderPatternSvg(
     ? `
     <g id="calibration-square" transform="translate(40, ${totalHeightMm - 90})">
       <rect x="0" y="0" width="50" height="50" fill="#fffbeb" stroke="#d97706" stroke-width="2" stroke-dasharray="4 2" rx="4" />
-      <text x="25" y="18" font-size="8.5" font-weight="bold" fill="#78350f" text-anchor="middle" font-family="system-ui, Tajawal, sans-serif">مربع معايرة</text>
-      <text x="25" y="32" font-size="11" font-weight="black" fill="#d97706" text-anchor="middle" font-family="system-ui, Tajawal, sans-serif">5 × 5 سم</text>
-      <text x="25" y="44" font-size="7" fill="#78350f" text-anchor="middle" font-family="system-ui, Tajawal, sans-serif">تأكد بالمسطرة</text>
+      <g stroke="none" font-family="system-ui, Tajawal, sans-serif">
+        <text x="25" y="18" font-size="8.5" font-weight="bold" fill="#78350f" text-anchor="middle" stroke="none">مربع معايرة</text>
+        <text x="25" y="32" font-size="11" font-weight="black" fill="#d97706" text-anchor="middle" stroke="none">5 × 5 سم</text>
+        <text x="25" y="44" font-size="7" fill="#78350f" text-anchor="middle" stroke="none">تأكد بالمسطرة</text>
+      </g>
     </g>
   `
     : "";
