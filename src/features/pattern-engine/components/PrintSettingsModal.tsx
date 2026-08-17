@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Modal } from "@/shared/components/Modal";
 import { Button } from "@/shared/components/Button";
 import { Select } from "@/shared/components/Select";
@@ -18,13 +18,25 @@ export interface PrintSettingsModalProps {
   isOpen: boolean;
   onClose: () => void;
   draft: PatternDraft;
+  initialPaperSize?: PaperSize;
 }
 
-export function PrintSettingsModal({ isOpen, onClose, draft }: PrintSettingsModalProps) {
-  const [paperSize, setPaperSize] = useState<PaperSize>("A4");
+export function PrintSettingsModal({
+  isOpen,
+  onClose,
+  draft,
+  initialPaperSize = "A4",
+}: PrintSettingsModalProps) {
+  const [paperSize, setPaperSize] = useState<PaperSize>(initialPaperSize);
   const [includeCalibration, setIncludeCalibration] = useState(true);
   const [isExporting, setIsExporting] = useState(false);
   const { success, error } = useToast();
+
+  useEffect(() => {
+    if (isOpen && initialPaperSize) {
+      setPaperSize(initialPaperSize);
+    }
+  }, [isOpen, initialPaperSize]);
 
   const grid = calculateTilingGrid(draft.totalWidthMm, draft.totalHeightMm, paperSize, 10);
 
@@ -38,7 +50,7 @@ export function PrintSettingsModal({ isOpen, onClose, draft }: PrintSettingsModa
       });
 
       pdf.save(`PatternAI_${draft.garmentType}_${paperSize}_100scale.pdf`);
-      success(`تم توليد وتحميل ملف PDF مقسم على ${grid.totalPages} صفحة بنجاح!`);
+      success(`تم توليد وتحميل ملف PDF مقسم على ${grid.totalPages} صفحة (${paperSize}) بنجاح!`);
       onClose();
     } catch (e) {
       console.error(e);
@@ -102,8 +114,8 @@ export function PrintSettingsModal({ isOpen, onClose, draft }: PrintSettingsModa
             onChange={(e) => setPaperSize(e.target.value as PaperSize)}
             options={[
               { value: "A4", label: "ورق A4 القياسي (طابعة منزلية عادية 210×297 مم)" },
-              { value: "A3", label: "ورق A3 (طابعات مكاتب 297×420 مم)" },
-              { value: "A0", label: "ورق A0 كامل (طابعات البلوتر الهندسية الكبيرة)" },
+              { value: "A3", label: "ورق A3 المكتبي (طابعات المكاتب والمشاغل 297×420 مم)" },
+              { value: "A0", label: "ورق A0 الهندسي (طابعات البلوتر الكبيرة 841×1189 مم)" },
               { value: "Letter", label: "ورق Letter الأمريكي (8.5×11 إنش)" },
             ]}
           />

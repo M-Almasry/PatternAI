@@ -22,6 +22,7 @@ import {
   type SvgLayerVisibility,
   type GarmentType,
   type MeasurementFieldKey,
+  type PaperSize,
 } from "@/features/pattern-engine";
 import { Select } from "@/shared/components/Select";
 import { Button } from "@/shared/components/Button";
@@ -58,6 +59,7 @@ export default function StudioClientWrapper({
     initialClientId || (clients[0]?.id ?? "")
   );
 
+  const [selectedPaperSize, setSelectedPaperSize] = useState<PaperSize>("A4");
   const [garmentType, setGarmentType] = useState<GarmentType>(
     (initialGarment as GarmentType) || "a-line-dress"
   );
@@ -253,8 +255,8 @@ export default function StudioClientWrapper({
   ]);
 
   const grid = useMemo(
-    () => calculateTilingGrid(currentDraft.totalWidthMm, currentDraft.totalHeightMm, "A4", 10),
-    [currentDraft.totalWidthMm, currentDraft.totalHeightMm]
+    () => calculateTilingGrid(currentDraft.totalWidthMm, currentDraft.totalHeightMm, selectedPaperSize, 10),
+    [currentDraft.totalWidthMm, currentDraft.totalHeightMm, selectedPaperSize]
   );
 
   const clientSelectOptions = [
@@ -817,16 +819,33 @@ export default function StudioClientWrapper({
               {/* ================= TAB 4: Tiling Map Preview ================= */}
               {activeSidebarTab === "tiling" && (
                 <div className="space-y-4 animate-in fade-in">
+                  {/* Paper Size Selector Dropdown */}
+                  <div className="space-y-1.5 p-3.5 bg-white rounded-2xl border-2 border-stone-200 shadow-sm">
+                    <label className="text-xs font-bold text-stone-800 block">
+                      حجم ورق الطباعة (Paper Size):
+                    </label>
+                    <select
+                      value={selectedPaperSize}
+                      onChange={(e) => setSelectedPaperSize(e.target.value as PaperSize)}
+                      className="w-full px-3 py-2 rounded-xl bg-stone-50 border border-stone-300 text-xs font-bold text-stone-900 focus:outline-none focus:ring-2 focus:ring-teal-700 min-h-[42px] cursor-pointer"
+                    >
+                      <option value="A4">📄 ورق A4 القياسي (210×297 مم) - الطابعات المنزلية</option>
+                      <option value="A3">📑 ورق A3 المكتبي (297×420 مم) - طابعات المشاغل</option>
+                      <option value="A0">📐 ورق A0 الهندسي (841×1189 مم) - طابعات البلوتر</option>
+                      <option value="Letter">📜 ورق Letter الأمريكي (215.9×279.4 مم)</option>
+                    </select>
+                  </div>
+
                   <div className="p-3.5 bg-stone-100 rounded-2xl text-center space-y-1">
                     <span className="text-xs text-stone-500 font-medium">مخطط تقسيم الورق:</span>
                     <p className="font-bold text-teal-900 text-base">
-                      {grid.columns} أعمدة × {grid.rows} صفوف ({grid.totalPages} صفحات A4)
+                      {grid.columns} أعمدة × {grid.rows} صفوف ({grid.totalPages} صفحات {selectedPaperSize})
                     </p>
                   </div>
 
                   {/* Visual Grid Map */}
                   <div
-                    className="grid gap-1.5 p-3 bg-stone-200/70 rounded-2xl border border-stone-300"
+                    className="grid gap-1.5 p-3 bg-stone-200/70 rounded-2xl border border-stone-300 max-h-52 overflow-y-auto"
                     style={{
                       gridTemplateColumns: `repeat(${grid.columns}, minmax(0, 1fr))`,
                     }}
@@ -834,7 +853,7 @@ export default function StudioClientWrapper({
                     {Array.from({ length: grid.totalPages }).map((_, idx) => {
                       const r = Math.floor(idx / grid.columns);
                       const c = idx % grid.columns;
-                      const rowLetter = ["A", "B", "C", "D", "E", "F", "G", "H"][r] || `R${r + 1}`;
+                      const rowLetter = ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J"][r] || `R${r + 1}`;
                       const tileId = `${rowLetter}${c + 1}`;
 
                       return (
@@ -856,7 +875,7 @@ export default function StudioClientWrapper({
                     onClick={() => setIsPrintModalOpen(true)}
                     leftIcon={<Printer className="w-4 h-4" />}
                   >
-                    تجهيز وطباعة PDF مقسم
+                    تجهيز وطباعة PDF ({selectedPaperSize})
                   </Button>
                 </div>
               )}
@@ -871,6 +890,7 @@ export default function StudioClientWrapper({
         isOpen={isPrintModalOpen}
         onClose={() => setIsPrintModalOpen(false)}
         draft={currentDraft}
+        initialPaperSize={selectedPaperSize}
       />
     </div>
   );
