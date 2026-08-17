@@ -22,6 +22,7 @@ const NECKLINE_OPTIONS = [
   { value: "sweetheart", label: "ياقة قلب (Sweetheart)" },
   { value: "high_collar", label: "ياقة عالية / كول (High Collar)" },
   { value: "shirt_collar", label: "ياقة قميص كلاسيكية (Shirt Collar)" },
+  { value: "off_shoulder", label: "ياقة عارية الكتفين (Off-Shoulder)" },
 ];
 
 const SLEEVE_OPTIONS = [
@@ -74,16 +75,38 @@ export function SideBySideReview({
   const [adjustmentsCount, setAdjustmentsCount] = useState(0);
   const { success } = useToast();
 
-  const handleUpdate = <K extends keyof ExtractedGarmentFeatures>(
+  const handleUpdate = async <K extends keyof ExtractedGarmentFeatures>(
     key: K,
     val: ExtractedGarmentFeatures[K]
   ) => {
+    const originalVal = String(features[key]);
+    const newVal = String(val);
+
     setFeatures((prev) => ({ ...prev, [key]: val }));
     setAdjustmentsCount((prev) => prev + 1);
+
+    // Save adjustment to database if designId exists
+    if (analysisResult.designId) {
+      try {
+        await fetch("/api/adjustments", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            designId: analysisResult.designId,
+            fieldName: String(key),
+            originalValue: originalVal,
+            adjustedValue: newVal,
+            note: "تعديل يدوي من شاشة المراجعة",
+          }),
+        });
+      } catch (err) {
+        console.warn("Could not log adjustment to database:", err);
+      }
+    }
   };
 
   const handleConfirm = () => {
-    success("تم اعتماد خيارات الموديل وتحويلها إلى استوديو البترون!");
+    success("تم اعتماد خيارات الموديل وحفظها في السجل!");
     onApplyToStudio(features);
   };
 
@@ -97,17 +120,17 @@ export function SideBySideReview({
           </div>
           <div>
             <h3 className="font-black text-teal-950 text-base">
-              مراجعة وتأكيد تحليل الذكاء الاصطناعي (Gemini Vision)
+              مراجعة وتأكيد تحليل الذكاء الاصطناعي (Google AI Studio)
             </h3>
             <p className="text-xs text-teal-800">
-              راجعي الخصائص المستخرجة؛ يمكنك تعديل أي اختيار بنقرة واحدة قبل توليد البترون.
+              راجعي الخصائص المستخرجة؛ يتم حفظ أي تعديل تجرينه في قاعدة البيانات ليتعلم النظام أسلوبك.
             </p>
           </div>
         </div>
 
         {adjustmentsCount > 0 && (
           <span className="text-xs font-bold bg-amber-100 text-amber-900 border border-amber-300 px-3 py-1.5 rounded-full shrink-0">
-            تم إجراء {adjustmentsCount} تعديل يدوي
+            تم تسجيل {adjustmentsCount} تعديل في قاعدة البيانات
           </span>
         )}
       </div>

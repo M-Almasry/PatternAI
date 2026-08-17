@@ -5,7 +5,7 @@ import { handleApiError } from "@/shared/lib/errors";
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { imageBase64, mimeType, model } = body;
+    const { imageBase64, mimeType, model, clientId, customerContext, userInstructions } = body;
 
     if (!imageBase64) {
       return NextResponse.json(
@@ -17,7 +17,12 @@ export async function POST(request: NextRequest) {
     const result = await analyzeGarmentImage(
       imageBase64,
       mimeType || "image/jpeg",
-      model || "gemini-2.0-flash"
+      {
+        model: model || "simple",
+        clientId,
+        customerContext,
+        userInstructions,
+      }
     );
 
     return NextResponse.json({ success: true, data: result });

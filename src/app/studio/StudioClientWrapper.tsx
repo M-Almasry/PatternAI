@@ -24,6 +24,7 @@ import {
   Minimize2,
   ChevronRight,
   ChevronLeft,
+  Save,
 } from "lucide-react";
 import { useToast } from "@/shared/components/Toast";
 import { cn } from "@/shared/utils/cn";
@@ -50,6 +51,7 @@ export default function StudioClientWrapper({
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [activeSidebarTab, setActiveSidebarTab] = useState<"measurements" | "adjustments" | "layers" | "tiling">("measurements");
+  const [isSavingDesign, setIsSavingDesign] = useState(false);
 
   // Active client measurements or fallback custom values
   const currentClient = clients.find((c) => c.id === selectedClientId);
@@ -78,7 +80,7 @@ export default function StudioClientWrapper({
   });
 
   const [isPrintModalOpen, setIsPrintModalOpen] = useState(false);
-  const { info } = useToast();
+  const { info, success, error } = useToast();
 
   // Sync state when selected client changes
   useEffect(() => {
@@ -151,12 +153,50 @@ export default function StudioClientWrapper({
     })),
   ];
 
+  const handleSaveDesignToDb = async () => {
+    try {
+      setIsSavingDesign(true);
+      const res = await fetch("/api/designs", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          clientId: selectedClientId || null,
+          name: `بترون ${currentDraft.title} - ${currentClient?.name || "زبونة مباشرة"}`,
+          patternDesignName: garmentType,
+          patternOptionsJson: {
+            waist,
+            hips,
+            bust,
+            shoulder,
+            backLength,
+            skirtLength,
+            dressLength,
+            flareAngle,
+            seamAllowanceMm,
+          },
+        }),
+      });
+
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        throw new Error(json.error || "فشل حفظ البترون في قاعدة البيانات");
+      }
+
+      success("تم حفظ البترون وسجل القياسات في قاعدة البيانات بنجاح!");
+    } catch (e) {
+      console.error(e);
+      error(e instanceof Error ? e.message : "حدث خطأ أثناء الحفظ");
+    } finally {
+      setIsSavingDesign(false);
+    }
+  };
+
   return (
     <div className="space-y-4 text-right">
       {/* Top Pro Studio Action Bar */}
       <div className="bg-white p-4 rounded-3xl border-2 border-stone-200 shadow-sm flex flex-col md:flex-row items-center justify-between gap-4">
-        {/* Left Actions: Print & Fullscreen */}
-        <div className="flex items-center gap-3 w-full md:w-auto justify-between md:justify-start">
+        {/* Left Actions: Print & Save & Fullscreen */}
+        <div className="flex items-center gap-2.5 w-full md:w-auto justify-between md:justify-start">
           <Button
             variant="amber"
             size="lg"
@@ -164,6 +204,16 @@ export default function StudioClientWrapper({
             leftIcon={<Printer className="w-5 h-5" />}
           >
             تجهيز وطباعة PDF ({grid.totalPages} صفحات A4)
+          </Button>
+
+          <Button
+            variant="primary"
+            size="md"
+            isLoading={isSavingDesign}
+            onClick={handleSaveDesignToDb}
+            leftIcon={<Save className="w-4 h-4" />}
+          >
+            حفظ البترون في قاعدة البيانات
           </Button>
 
           <Button

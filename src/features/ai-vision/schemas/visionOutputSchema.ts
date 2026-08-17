@@ -9,6 +9,7 @@ export const garmentNecklineEnum = z.enum([
   "sweetheart",
   "high_collar",
   "shirt_collar",
+  "off_shoulder",
 ]);
 export const garmentSleeveEnum = z.enum([
   "sleeveless",

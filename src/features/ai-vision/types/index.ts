@@ -7,7 +7,8 @@ export type GarmentNeckline =
   | "square"
   | "sweetheart"
   | "high_collar"
-  | "shirt_collar";
+  | "shirt_collar"
+  | "off_shoulder";
 
 export type GarmentSleeve =
   | "sleeveless"
@@ -70,4 +71,5 @@ export interface AiAnalysisResult {
   sourceImageUrl?: string;
   modelUsed: string;
   isMockDemo?: boolean;
+  designId?: string;
 }
