@@ -1,0 +1,106 @@
+// Prisma schema for PatternAI
+// Supports SQLite for zero-config local development, easily switchable to PostgreSQL
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Client {
+  id           String         @id @default(cuid())
+  name         String
+  phone        String?
+  notes        String?
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+  measurements Measurement[]
+  designs      Design[]
+
+  @@map("clients")
+}
+
+model Measurement {
+  id                 String   @id @default(cuid())
+  clientId           String
+  client             Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  unit               String   @default("cm") // "cm" or "inch"
+  
+  // Upper body (الجزء العلوي)
+  bust               Float    // محيط الصدر
+  waist              Float    // محيط الخصر
+  hips               Float    // محيط الورك / الأرداف
+  shoulderWidth      Float    // عرض الكتفين
+  neckCircumference  Float?   // محيط الرقبة
+  frontWaistLength   Float?   // طول الصدر للأمام
+  backLength         Float?   // طول الظهر
+  bustHeight         Float?   // ارتفاع الصدر (من الكتف لحلمة الصدر)
+  bustDistance       Float?   // المسافة بين نقطتي الصدر
+
+  // Sleeves & Arms (الأذرع والأكمام)
+  sleeveLength       Float?   // طول الكم
+  armCircumference   Float?   // محيط دوران الذراع (العضلة)
+  wristCircumference Float?   // محيط المعصم
+
+  // Lower body (الجزء السفلي)
+  skirtLength        Float?   // طول التنورة المرغوب
+  dressLength        Float?   // طول الفستان الإجمالي
+  thighCircumference Float?   // محيط الفخذ
+
+  // Fabric & Tailoring preferences
+  fabricType         String   @default("woven") // "woven" (قماش عادي/منسوج) or "stretch" (مطاطي/ليكرا)
+  easeAllowance      Float    @default(4.0)     // نسبة التوسيع الهندسية بالسم
+  notes              String?
+  
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  @@map("measurements")
+}
+
+model Design {
+  id                    String          @id @default(cuid())
+  clientId              String?
+  client                Client?         @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  name                  String          // اسم الموديل أو الطلب
+  sourceImageUrl        String?         // مسار أو Base64 لصورة التصميم
+  aiAnalysisJson        String?         // النتيجة الخام لتحليل Gemini كـ JSON
+  patternDesignName     String          @default("basic-skirt") // basic-skirt, bodice-block, a-line-dress
+  patternOptionsJson    String?         // خيارات التوسيع والياقة والأكمام
+  status                String          @default("draft") // draft, reviewed, finalized
+  createdAt             DateTime        @default(now())
+  updatedAt             DateTime        @updatedAt
+
+  adjustments           AdjustmentLog[]
+  generatedFiles        GeneratedFile[]
+
+  @@map("designs")
+}
+
+model AdjustmentLog {
+  id            String   @id @default(cuid())
+  designId      String
+  design        Design   @relation(fields: [designId], references: [id], onDelete: Cascade)
+  fieldName     String   // e.g. "neckline", "sleeveLength", "waistEase"
+  originalValue String   // القيمة المقترحة من الـ AI
+  adjustedValue String   // القيمة بعد تعديل الوالدة/الخياط
+  note          String?  // ملاحظة سبب التعديل
+  createdAt     DateTime @default(now())
+
+  @@map("adjustments_log")
+}
+
+model GeneratedFile {
+  id         String   @id @default(cuid())
+  designId   String
+  design     Design   @relation(fields: [designId], references: [id], onDelete: Cascade)
+  pdfUrl     String?  // مسار الملف أو مسار التنزيل
+  svgContent String?  // كود الـ SVG المولد بدقة
+  format     String   @default("pdf-a4") // pdf-a4, pdf-a0, svg
+  createdAt  DateTime @default(now())
+
+  @@map("generated_files")
+}
