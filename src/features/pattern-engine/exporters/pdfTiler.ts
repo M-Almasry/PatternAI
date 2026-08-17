@@ -18,8 +18,8 @@ export function calculateTilingGrid(
   const printableWidthMm = paper.widthMm - marginMm * 2;
   const printableHeightMm = paper.heightMm - marginMm * 2;
 
-  const columns = Math.ceil(totalWidthMm / printableWidthMm);
-  const rows = Math.ceil(totalHeightMm / printableHeightMm);
+  const columns = Math.max(1, Math.ceil(totalWidthMm / printableWidthMm));
+  const rows = Math.max(1, Math.ceil(totalHeightMm / printableHeightMm));
   const totalPages = Math.max(1, columns * rows);
 
   return {
@@ -36,7 +36,7 @@ export function calculateTilingGrid(
 }
 
 /**
- * Generates an SVG string sliced specifically for a single tile (page)
+ * Generates an SVG string sliced specifically for a single tile (page) with zero clipping errors
  */
 export function generateTileSvg(
   draft: PatternDraft,
@@ -55,88 +55,114 @@ export function generateTileSvg(
     calibrationBox: options.includeCalibrationBox ?? true,
   });
 
-  const rowLetters = ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J"];
+  const rowLetters = ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L"];
   const rowLabel = rowLetters[rowIndex] || `R${rowIndex + 1}`;
   const colLabel = `${colIndex + 1}`;
   const cellId = `${rowLabel}${colLabel}`;
   const pageIndex = rowIndex * grid.columns + colIndex + 1;
 
-  const offsetX = colIndex * grid.printableWidthMm;
-  const offsetY = rowIndex * grid.printableHeightMm;
-
   const { pageWidthMm, pageHeightMm, printableWidthMm, printableHeightMm, marginMm } = grid;
   const isPageOne = pageIndex === 1;
+
+  // ViewBox window mathematically calculated to match 1:1 printable tile
+  const viewX = colIndex * printableWidthMm - marginMm;
+  const viewY = rowIndex * printableHeightMm - marginMm;
+
+  // Assembly guide helpers
+  const hasRightNeighbor = colIndex < grid.columns - 1;
+  const hasBottomNeighbor = rowIndex < grid.rows - 1;
 
   return `
     <svg
       xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 ${pageWidthMm} ${pageHeightMm}"
+      viewBox="${viewX} ${viewY} ${pageWidthMm} ${pageHeightMm}"
       width="${pageWidthMm}mm"
       height="${pageHeightMm}mm"
       style="background: #ffffff;"
     >
-      <!-- Printable Page Margin Border -->
-      <rect
-        x="${marginMm}"
-        y="${marginMm}"
-        width="${printableWidthMm}"
-        height="${printableHeightMm}"
-        fill="none"
-        stroke="#cbd5e1"
-        stroke-width="0.3"
-        stroke-dasharray="2,2"
-      />
+      <!-- Background Pattern Content at 1:1 True Scale -->
+      ${fullSvg.replace(/<svg[^>]*>/, "").replace(/<\/svg>/, "")}
 
-      <!-- Corner Alignment Crosshairs (+) -->
-      <g stroke="#0f766e" stroke-width="0.5">
-        <!-- Top Left -->
-        <line x1="${marginMm - 4}" y1="${marginMm}" x2="${marginMm + 4}" y2="${marginMm}" />
-        <line x1="${marginMm}" y1="${marginMm - 4}" x2="${marginMm}" y2="${marginMm + 4}" />
-        <!-- Top Right -->
-        <line x1="${marginMm + printableWidthMm - 4}" y1="${marginMm}" x2="${marginMm + printableWidthMm + 4}" y2="${marginMm}" />
-        <line x1="${marginMm + printableWidthMm}" y1="${marginMm - 4}" x2="${marginMm + printableWidthMm}" y2="${marginMm + 4}" />
-        <!-- Bottom Left -->
-        <line x1="${marginMm - 4}" y1="${marginMm + printableHeightMm}" x2="${marginMm + 4}" y2="${marginMm + printableHeightMm}" />
-        <line x1="${marginMm}" y1="${marginMm + printableHeightMm - 4}" x2="${marginMm}" y2="${marginMm + printableHeightMm + 4}" />
-        <!-- Bottom Right -->
-        <line x1="${marginMm + printableWidthMm - 4}" y1="${marginMm + printableHeightMm}" x2="${marginMm + printableWidthMm + 4}" y2="${marginMm + printableHeightMm}" />
-        <line x1="${marginMm + printableWidthMm}" y1="${marginMm + printableHeightMm - 4}" x2="${marginMm + printableWidthMm}" y2="${marginMm + printableHeightMm + 4}" />
-      </g>
+      <!-- Tiling & Margins Overlay (Drawn in Tile Window Coordinates) -->
+      <g>
+        <!-- Printable Margin Boundary -->
+        <rect
+          x="${colIndex * printableWidthMm}"
+          y="${rowIndex * printableHeightMm}"
+          width="${printableWidthMm}"
+          height="${printableHeightMm}"
+          fill="none"
+          stroke="#94a3b8"
+          stroke-width="0.35"
+          stroke-dasharray="3,2"
+        />
 
-      <!-- Page Header Tile Info -->
-      <g font-family="Tajawal, system-ui, sans-serif" fill="#1c1917">
-        <text x="${marginMm + 5}" y="${marginMm + 5}" font-size="3.5" font-weight="bold">
-          PatternAI • ${draft.title} • صفحة ${pageIndex} من ${grid.totalPages} [${cellId}]
-        </text>
-        <text x="${marginMm + 5}" y="${marginMm + 9}" font-size="2.6" fill="#64748b">
-          صف: ${rowLabel} ، عمود: ${colLabel} | مقياس الطباعة: 100% (تأكدي من عدم اختيار Fit to Page)
-        </text>
-      </g>
-
-      <!-- Clipped Pattern Content for this Tile -->
-      <g transform="translate(${marginMm}, ${marginMm})">
-        <clipPath id="tile-clip-${cellId}">
-          <rect x="0" y="0" width="${printableWidthMm}" height="${printableHeightMm}" />
-        </clipPath>
-
-        <g clip-path="url(#tile-clip-${cellId})" transform="translate(${-offsetX}, ${-offsetY})">
-          ${fullSvg.replace(/<svg[^>]*>/, "").replace(/<\/svg>/, "")}
+        <!-- 4 Corner Alignment Crosshairs (+) -->
+        <g stroke="#0f766e" stroke-width="0.6">
+          <!-- Top Left -->
+          <line x1="${colIndex * printableWidthMm - 4}" y1="${rowIndex * printableHeightMm}" x2="${colIndex * printableWidthMm + 4}" y2="${rowIndex * printableHeightMm}" />
+          <line x1="${colIndex * printableWidthMm}" y1="${rowIndex * printableHeightMm - 4}" x2="${colIndex * printableWidthMm}" y2="${rowIndex * printableHeightMm + 4}" />
+          
+          <!-- Top Right -->
+          <line x1="${(colIndex + 1) * printableWidthMm - 4}" y1="${rowIndex * printableHeightMm}" x2="${(colIndex + 1) * printableWidthMm + 4}" y2="${rowIndex * printableHeightMm}" />
+          <line x1="${(colIndex + 1) * printableWidthMm}" y1="${rowIndex * printableHeightMm - 4}" x2="${(colIndex + 1) * printableWidthMm}" y2="${rowIndex * printableHeightMm + 4}" />
+          
+          <!-- Bottom Left -->
+          <line x1="${colIndex * printableWidthMm - 4}" y1="${(rowIndex + 1) * printableHeightMm}" x2="${colIndex * printableWidthMm + 4}" y2="${(rowIndex + 1) * printableHeightMm}" />
+          <line x1="${colIndex * printableWidthMm}" y1="${(rowIndex + 1) * printableHeightMm - 4}" x2="${colIndex * printableWidthMm}" y2="${(rowIndex + 1) * printableHeightMm + 4}" />
+          
+          <!-- Bottom Right -->
+          <line x1="${(colIndex + 1) * printableWidthMm - 4}" y1="${(rowIndex + 1) * printableHeightMm}" x2="${(colIndex + 1) * printableWidthMm + 4}" y2="${(rowIndex + 1) * printableHeightMm}" />
+          <line x1="${(colIndex + 1) * printableWidthMm}" y1="${(rowIndex + 1) * printableHeightMm - 4}" x2="${(colIndex + 1) * printableWidthMm}" y2="${(rowIndex + 1) * printableHeightMm + 4}" />
         </g>
-      </g>
 
-      <!-- Test 5x5 cm Calibration Square on Page 1 -->
-      ${
-        isPageOne && (options.includeCalibrationBox ?? true)
-          ? `
-          <g transform="translate(${marginMm + 4}, ${marginMm + 14})">
-            <rect x="0" y="0" width="50" height="50" fill="#fffbeb" stroke="#d97706" stroke-width="0.8" stroke-dasharray="3,1.5" />
-            <text x="25" y="20" font-size="3.5" font-weight="bold" fill="#92400e" text-anchor="middle" font-family="sans-serif">مربع معايرة</text>
-            <text x="25" y="30" font-size="5" font-weight="black" fill="#b45309" text-anchor="middle" font-family="sans-serif">5 × 5 سم</text>
-            <text x="25" y="40" font-size="2.4" fill="#92400e" text-anchor="middle" font-family="sans-serif">قيسي بالمسطرة للتأكد</text>
-          </g>
-        `
-          : ""
-      }
+        <!-- Page Header Info Badge -->
+        <g transform="translate(${colIndex * printableWidthMm + 4}, ${rowIndex * printableHeightMm + 4})" font-family="system-ui, Tajawal, sans-serif">
+          <rect x="0" y="0" width="130" height="15" rx="3" fill="#ffffff" fill-opacity="0.95" stroke="#cbd5e1" stroke-width="0.3" />
+          <text x="4" y="6.5" font-size="3.2" font-weight="900" fill="#0f766e">
+            PatternAI • ${draft.title} • صفحة ${pageIndex}/${grid.totalPages} [${cellId}]
+          </text>
+          <text x="4" y="11.5" font-size="2.4" font-weight="600" fill="#64748b">
+            صف: ${rowLabel} ، عمود: ${colLabel} | مقياس الطباعة: 100% Actual Size
+          </text>
+        </g>
+
+        <!-- Right Assembly Guide Arrow -->
+        ${
+          hasRightNeighbor
+            ? `
+            <g transform="translate(${(colIndex + 1) * printableWidthMm - 2}, ${rowIndex * printableHeightMm + printableHeightMm / 2})" font-family="system-ui, Tajawal, sans-serif" fill="#0f766e">
+              <text x="-3" y="1" font-size="2.6" font-weight="bold" text-anchor="end">ألصقي مع [${rowLabel}${colIndex + 2}] ←</text>
+            </g>
+          `
+            : ""
+        }
+
+        <!-- Bottom Assembly Guide Arrow -->
+        ${
+          hasBottomNeighbor
+            ? `
+            <g transform="translate(${colIndex * printableWidthMm + printableWidthMm / 2}, ${(rowIndex + 1) * printableHeightMm - 3})" font-family="system-ui, Tajawal, sans-serif" fill="#0f766e">
+              <text x="0" y="0" font-size="2.6" font-weight="bold" text-anchor="middle">↓ ألصقي مع [${rowLetters[rowIndex + 1] || "R"}${colLabel}]</text>
+            </g>
+          `
+            : ""
+        }
+
+        <!-- 5x5 cm Calibration Square on Page 1 -->
+        ${
+          isPageOne && (options.includeCalibrationBox ?? true)
+            ? `
+            <g transform="translate(${colIndex * printableWidthMm + 4}, ${rowIndex * printableHeightMm + 24})" font-family="system-ui, Tajawal, sans-serif">
+              <rect x="0" y="0" width="50" height="50" fill="#fffbeb" fill-opacity="0.95" stroke="#d97706" stroke-width="0.8" stroke-dasharray="3,1.5" rx="3" />
+              <text x="25" y="18" font-size="3.5" font-weight="bold" fill="#92400e" text-anchor="middle">مربع معايرة</text>
+              <text x="25" y="28" font-size="5" font-weight="black" fill="#b45309" text-anchor="middle">5 × 5 سم</text>
+              <text x="25" y="38" font-size="2.4" fill="#92400e" text-anchor="middle">قيسي بالمسطرة للتأكد</text>
+            </g>
+          `
+            : ""
+        }
+      </g>
     </svg>
   `.trim();
 }
@@ -144,16 +170,25 @@ export function generateTileSvg(
 /**
  * Converts SVG to an HTML Image and draws onto Canvas at 300 DPI for ultra-sharp PDF generation
  */
-async function svgToImageDataUrl(svgString: string, widthMm: number, heightMm: number): Promise<string> {
+async function svgToImageDataUrl(
+  svgString: string,
+  widthMm: number,
+  heightMm: number
+): Promise<string> {
   if (typeof window === "undefined" || typeof document === "undefined") {
     return "";
   }
 
   return new Promise((resolve, reject) => {
-    const scaleFactor = 4;
+    const scaleFactor = 3.5; // High resolution 300+ DPI
     const pxPerMm = 3.7795275591;
     const canvasWidth = Math.round(widthMm * pxPerMm * scaleFactor);
     const canvasHeight = Math.round(heightMm * pxPerMm * scaleFactor);
+
+    // Normalize SVG string to have explicit pixel dimensions for clean browser rasterization
+    const cleanSvgString = svgString
+      .replace(/width="[^"]*"/, `width="${canvasWidth}"`)
+      .replace(/height="[^"]*"/, `height="${canvasHeight}"`);
 
     const canvas = document.createElement("canvas");
     canvas.width = canvasWidth;
@@ -168,14 +203,15 @@ async function svgToImageDataUrl(svgString: string, widthMm: number, heightMm: n
     ctx.fillStyle = "#ffffff";
     ctx.fillRect(0, 0, canvasWidth, canvasHeight);
 
-    const blob = new Blob([svgString], { type: "image/svg+xml;charset=utf-8" });
+    const blob = new Blob([cleanSvgString], { type: "image/svg+xml;charset=utf-8" });
     const url = URL.createObjectURL(blob);
 
     const img = new Image();
+    img.crossOrigin = "anonymous";
     img.onload = () => {
       ctx.drawImage(img, 0, 0, canvasWidth, canvasHeight);
       URL.revokeObjectURL(url);
-      resolve(canvas.toDataURL("image/jpeg", 0.95));
+      resolve(canvas.toDataURL("image/jpeg", 0.94));
     };
     img.onerror = (e) => {
       URL.revokeObjectURL(url);
@@ -186,7 +222,7 @@ async function svgToImageDataUrl(svgString: string, widthMm: number, heightMm: n
 }
 
 /**
- * Generates the full printable A4 PDF containing high-resolution rasterized vector tiles
+ * Generates the full printable PDF containing 100% scale tiled pages
  */
 export async function generateTiledPdf(
   draft: PatternDraft,
@@ -239,7 +275,7 @@ export async function generateTiledPdf(
 }
 
 /**
- * Triggers Browser Print directly with styled A4 pages
+ * Triggers Browser Print directly with styled pages
  */
 export function printDirectlyFromBrowser(draft: PatternDraft, paperSize: PaperSize = "A4", marginMm = 10) {
   if (typeof window === "undefined") return;
