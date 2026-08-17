@@ -2,7 +2,16 @@
 
 import React from "react";
 import { Modal } from "@/shared/components/Modal";
-import { Keyboard, MousePointer, ZoomIn, Maximize2, Move } from "lucide-react";
+import {
+  Keyboard,
+  MousePointer,
+  ZoomIn,
+  Maximize2,
+  Move,
+  Undo2,
+  Redo2,
+  Type,
+} from "lucide-react";
 
 export interface KeyboardShortcutsModalProps {
   isOpen: boolean;
@@ -11,6 +20,21 @@ export interface KeyboardShortcutsModalProps {
 
 export function KeyboardShortcutsModal({ isOpen, onClose }: KeyboardShortcutsModalProps) {
   const shortcuts = [
+    {
+      icon: <Undo2 className="w-4 h-4 text-amber-600" />,
+      keys: ["Ctrl + Z"],
+      description: "تراجع عن آخر تعديل في القياسات أو النصوص (Undo)",
+    },
+    {
+      icon: <Redo2 className="w-4 h-4 text-teal-600" />,
+      keys: ["Ctrl + Y", "Ctrl + Shift + Z"],
+      description: "إعادة التقدم بالخطوة (Redo)",
+    },
+    {
+      icon: <Type className="w-4 h-4 text-sky-600" />,
+      keys: ["T"],
+      description: "تفعيل أداة إضافة نص وملاحظة على البترون",
+    },
     {
       icon: <ZoomIn className="w-4 h-4 text-teal-600" />,
       keys: ["+", "="],
@@ -24,7 +48,7 @@ export function KeyboardShortcutsModal({ isOpen, onClose }: KeyboardShortcutsMod
     {
       icon: <Move className="w-4 h-4 text-amber-600" />,
       keys: ["0"],
-      description: "ملاءمة حجم البترون مع الشاشة بالكامل (Fit)",
+      description: "ملاءمة حجم البترون مع الشاشة بالكامل (Fit to Screen)",
     },
     {
       icon: <Move className="w-4 h-4 text-amber-600" />,
@@ -39,7 +63,7 @@ export function KeyboardShortcutsModal({ isOpen, onClose }: KeyboardShortcutsMod
     {
       icon: <Keyboard className="w-4 h-4 text-indigo-600" />,
       keys: ["Space + سحب"],
-      description: "تفعيل أداة اليد لتحريك الكانفاس (Pan)",
+      description: "تفعيل أداة اليد لتحريك وتصفح الكانفاس (Pan)",
     },
     {
       icon: <MousePointer className="w-4 h-4 text-rose-600" />,
@@ -49,7 +73,7 @@ export function KeyboardShortcutsModal({ isOpen, onClose }: KeyboardShortcutsMod
     {
       icon: <MousePointer className="w-4 h-4 text-rose-600" />,
       keys: ["إصبعين سحب"],
-      description: "تحريك الكانفاس في جميع الاتجاهات بحرية",
+      description: "تحريك وتصفح الكانفاس في جميع الاتجاهات بحرية",
     },
   ];
 

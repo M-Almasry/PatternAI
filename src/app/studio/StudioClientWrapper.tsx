@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState, useMemo, useEffect } from "react";
+import React, { useState, useMemo, useEffect, useCallback } from "react";
+import { useSearchParams } from "next/navigation";
 import type { ClientWithMeasurements } from "@/features/clients/types";
 import {
   generateBasicSkirtPattern,
@@ -9,20 +10,33 @@ import {
   generateBasicSleevePattern,
   generateBasicTrouserPattern,
   generateAbayaKaftanPattern,
+  generateFittedDressPattern,
+  generateMermaidDressPattern,
+  generateEmpireDressPattern,
+  generateCircleSkirtPattern,
+  generateJacketBlockPattern,
+  generateRaglanSleevePattern,
   PatternCanvas,
   LayerToggleBar,
   PrintSettingsModal,
-  calculateTilingGrid,
+  StudioMilestonesModal,
+  calculatePiecesTilingGrid,
   GarmentSelector,
   STANDARD_SIZES,
   MeasurementStepper,
   MeasurementVisualGuide,
   PieceInspector,
+  useStudioHistory,
   type PatternDraft,
   type SvgLayerVisibility,
   type GarmentType,
   type MeasurementFieldKey,
   type PaperSize,
+  type NecklineVariant,
+  type SleeveVariant,
+  type PatternAnnotation,
+  type CircleSkirtType,
+  type StudioSnapshot,
 } from "@/features/pattern-engine";
 import { Select } from "@/shared/components/Select";
 import { Button } from "@/shared/components/Button";
@@ -40,6 +54,11 @@ import {
   Grid,
   Sparkles,
   RotateCcw,
+  StickyNote,
+  X,
+  Bot,
+  Bookmark,
+  CheckCircle2,
 } from "lucide-react";
 import { useToast } from "@/shared/components/Toast";
 import { cn } from "@/shared/utils/cn";
@@ -55,186 +74,72 @@ export default function StudioClientWrapper({
   initialClientId,
   initialGarment,
 }: StudioClientWrapperProps) {
-  const [selectedClientId, setSelectedClientId] = useState<string>(
-    initialClientId || (clients[0]?.id ?? "")
-  );
+  const searchParams = useSearchParams();
+  const fromAi = searchParams?.get("from") === "ai";
 
   const [selectedPaperSize, setSelectedPaperSize] = useState<PaperSize>("A4");
-  const [garmentType, setGarmentType] = useState<GarmentType>(
-    (initialGarment as GarmentType) || "a-line-dress"
-  );
-
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [activeSidebarTab, setActiveSidebarTab] = useState<
-    "measurements" | "adjustments" | "pieces" | "tiling"
+    "measurements" | "adjustments" | "pieces" | "tiling" | "annotations"
   >("measurements");
   const [activeField, setActiveField] = useState<MeasurementFieldKey>(null);
   const [isSavingDesign, setIsSavingDesign] = useState(false);
+  const [isMilestonesModalOpen, setIsMilestonesModalOpen] = useState(false);
 
   // Active client measurements or fallback custom values
-  const currentClient = clients.find((c) => c.id === selectedClientId);
-  const latestM = currentClient?.measurements[0];
+  const defaultClientId = initialClientId || (clients[0]?.id ?? "");
+  const defaultClient = clients.find((c) => c.id === defaultClientId);
+  const defaultLatestM = defaultClient?.measurements[0];
 
-  // Parameters
-  const [waist, setWaist] = useState<number>(latestM?.waist ?? 72);
-  const [hips, setHips] = useState<number>(latestM?.hips ?? 98);
-  const [bust, setBust] = useState<number>(latestM?.bust ?? 92);
-  const [shoulder, setShoulder] = useState<number>(latestM?.shoulderWidth ?? 40);
-  const [backLength, setBackLength] = useState<number>(latestM?.backLength ?? 41);
-  const [skirtLength, setSkirtLength] = useState<number>(latestM?.skirtLength ?? 65);
-  const [dressLength, setDressLength] = useState<number>(latestM?.dressLength ?? 110);
-  const [sleeveLength, setSleeveLength] = useState<number>(latestM?.sleeveLength ?? 58);
-  const [armCircumference, setArmCircumference] = useState<number>(latestM?.armCircumference ?? 30);
-  const [wristCircumference, setWristCircumference] = useState<number>(latestM?.wristCircumference ?? 22);
-  const [trouserLength, setTrouserLength] = useState<number>(102);
-  const [crotchDepth, setCrotchDepth] = useState<number>(26.5);
-  const [trouserHemWidth, setTrouserHemWidth] = useState<number>(24);
-  const [abayaLength, setAbayaLength] = useState<number>(145);
-  const [abayaFlareWidth, setAbayaFlareWidth] = useState<number>(95);
-  const [isAbayaOpenFront, setIsAbayaOpenFront] = useState<boolean>(false);
-  const [flareAngle, setFlareAngle] = useState<number>(5);
-  const [seamAllowanceMm, setSeamAllowanceMm] = useState<number>(15);
-
-  // Layer visibility state
-  const [layers, setLayers] = useState<SvgLayerVisibility>({
-    cutLines: true,
-    seamAllowance: true,
-    grainline: true,
-    darts: true,
-    labels: true,
-    dimensions: false,
-    grid: true,
-    calibrationBox: true,
+  // --- Central History & Autosave Engine ---
+  const {
+    state,
+    recordStep,
+    undo,
+    redo,
+    canUndo,
+    canRedo,
+    undoCount,
+    redoCount,
+    isHydrated,
+    lastSavedTime,
+    milestones,
+    saveMilestone,
+    restoreMilestone,
+    deleteMilestone,
+  } = useStudioHistory({
+    garmentType: (initialGarment as GarmentType) || "a-line-dress",
+    selectedClientId: defaultClientId,
+    waist: defaultLatestM?.waist ?? 72,
+    hips: defaultLatestM?.hips ?? 98,
+    bust: defaultLatestM?.bust ?? 92,
+    shoulder: defaultLatestM?.shoulderWidth ?? 40,
+    backLength: defaultLatestM?.backLength ?? 41,
+    skirtLength: defaultLatestM?.skirtLength ?? 65,
+    dressLength: defaultLatestM?.dressLength ?? 110,
+    sleeveLength: defaultLatestM?.sleeveLength ?? 58,
+    armCircumference: defaultLatestM?.armCircumference ?? 30,
+    wristCircumference: defaultLatestM?.wristCircumference ?? 22,
+    trouserLength: 102,
+    crotchDepth: 26.5,
+    trouserHemWidth: 24,
+    abayaLength: 145,
+    abayaFlareWidth: 95,
+    isAbayaOpenFront: false,
+    flareAngle: 5,
+    underBust: 78,
+    circleType: "half",
+    necklineVariant: "round",
+    sleeveVariant: "straight",
+    seamAllowanceMm: 15,
+    annotations: [],
   });
 
-  const [isPrintModalOpen, setIsPrintModalOpen] = useState(false);
-  const { info, success, error } = useToast();
-
-  // Sync state when selected client changes
-  useEffect(() => {
-    if (latestM) {
-      setWaist(latestM.waist);
-      setHips(latestM.hips);
-      setBust(latestM.bust);
-      setShoulder(latestM.shoulderWidth);
-      if (latestM.backLength) setBackLength(latestM.backLength);
-      if (latestM.skirtLength) setSkirtLength(latestM.skirtLength);
-      if (latestM.dressLength) setDressLength(latestM.dressLength);
-      if (latestM.sleeveLength) setSleeveLength(latestM.sleeveLength);
-      if (latestM.armCircumference) setArmCircumference(latestM.armCircumference);
-      if (latestM.wristCircumference) setWristCircumference(latestM.wristCircumference);
-      info(`تم تحميل قياسات ${currentClient?.name} إلى الاستوديو`);
-    }
-  }, [selectedClientId]);
-
-  // Apply ready-made standard size
-  const handleApplyStandardSize = (sizeCode: string) => {
-    const sz = STANDARD_SIZES.find((s) => s.code === sizeCode);
-    if (!sz) return;
-
-    setBust(sz.bust);
-    setWaist(sz.waist);
-    setHips(sz.hips);
-    setShoulder(sz.shoulder);
-    setBackLength(sz.backLength);
-
-    info(`تم تطبيق القياسات القياسية الجاهزة للمقاس ${sz.name}`);
-  };
-
-  // Reset to initial client or default
-  const handleResetMeasurements = () => {
-    if (latestM) {
-      setWaist(latestM.waist);
-      setHips(latestM.hips);
-      setBust(latestM.bust);
-      setShoulder(latestM.shoulderWidth);
-      if (latestM.backLength) setBackLength(latestM.backLength);
-      if (latestM.skirtLength) setSkirtLength(latestM.skirtLength);
-      if (latestM.dressLength) setDressLength(latestM.dressLength);
-      if (latestM.sleeveLength) setSleeveLength(latestM.sleeveLength);
-      if (latestM.armCircumference) setArmCircumference(latestM.armCircumference);
-      if (latestM.wristCircumference) setWristCircumference(latestM.wristCircumference);
-    } else {
-      setBust(92);
-      setWaist(72);
-      setHips(98);
-      setShoulder(40);
-      setBackLength(41);
-      setSkirtLength(65);
-      setDressLength(110);
-      setSleeveLength(58);
-      setArmCircumference(30);
-      setWristCircumference(22);
-    }
-    info("تمت استعادة القياسات الأولية");
-  };
-
-  // Generate Pattern Draft reactively across all 6 categories
-  const currentDraft: PatternDraft = useMemo(() => {
-    if (garmentType === "basic-skirt") {
-      return generateBasicSkirtPattern({
-        waistCm: waist,
-        hipsCm: hips,
-        skirtLengthCm: skirtLength,
-        flareAngleDeg: flareAngle,
-        seamAllowanceMm,
-      });
-    }
-
-    if (garmentType === "bodice-block") {
-      return generateBodiceBlockPattern({
-        bustCm: bust,
-        waistCm: waist,
-        backLengthCm: backLength,
-        shoulderWidthCm: shoulder,
-        seamAllowanceMm,
-      });
-    }
-
-    if (garmentType === "basic-sleeve") {
-      return generateBasicSleevePattern({
-        armCircumferenceCm: armCircumference,
-        sleeveLengthCm: sleeveLength,
-        wristCircumferenceCm: wristCircumference,
-        bustCm: bust,
-        seamAllowanceMm,
-      });
-    }
-
-    if (garmentType === "womens-trouser") {
-      return generateBasicTrouserPattern({
-        waistCm: waist,
-        hipsCm: hips,
-        trouserLengthCm: trouserLength,
-        crotchDepthCm: crotchDepth,
-        hemWidthCm: trouserHemWidth,
-        seamAllowanceMm,
-      });
-    }
-
-    if (garmentType === "abaya-kaftan") {
-      return generateAbayaKaftanPattern({
-        bustCm: bust,
-        totalLengthCm: abayaLength,
-        sleeveLengthCm: sleeveLength + 12,
-        flareWidthCm: abayaFlareWidth,
-        isOpenFront: isAbayaOpenFront,
-        seamAllowanceMm,
-      });
-    }
-
-    return generateFlareDressPattern({
-      bustCm: bust,
-      waistCm: waist,
-      hipsCm: hips,
-      backLengthCm: backLength,
-      shoulderWidthCm: shoulder,
-      dressLengthCm: dressLength,
-      seamAllowanceMm,
-    });
-  }, [
+  // Direct reactive getters from History State
+  const {
     garmentType,
+    selectedClientId,
     waist,
     hips,
     bust,
@@ -252,12 +157,419 @@ export default function StudioClientWrapper({
     abayaFlareWidth,
     isAbayaOpenFront,
     flareAngle,
+    underBust,
+    circleType,
+    necklineVariant,
+    sleeveVariant,
     seamAllowanceMm,
+    annotations,
+  } = state;
+
+  const currentClient = clients.find((c) => c.id === selectedClientId);
+  const latestM = currentClient?.measurements[0];
+
+  // Specific local dimensions for special designs
+  const [empireHeight, setEmpireHeight] = useState<number>(34);
+  const [kneeDepth, setKneeDepth] = useState<number>(58);
+  const [mermaidFlareWidth, setMermaidFlareWidth] = useState<number>(90);
+  const [trainLength, setTrainLength] = useState<number>(20);
+  const [jacketLength, setJacketLength] = useState<number>(70);
+  const [lapelWidth, setLapelWidth] = useState<number>(8);
+
+  // --- Granular Reactive Setters that Push to History ---
+  const setSelectedClientId = (id: string) => recordStep({ selectedClientId: id });
+  const setGarmentType = (g: GarmentType) => recordStep({ garmentType: g });
+  const setWaist = (v: number) => recordStep({ waist: v });
+  const setHips = (v: number) => recordStep({ hips: v });
+  const setBust = (v: number) => recordStep({ bust: v });
+  const setShoulder = (v: number) => recordStep({ shoulder: v });
+  const setBackLength = (v: number) => recordStep({ backLength: v });
+  const setSkirtLength = (v: number) => recordStep({ skirtLength: v });
+  const setDressLength = (v: number) => recordStep({ dressLength: v });
+  const setSleeveLength = (v: number) => recordStep({ sleeveLength: v });
+  const setArmCircumference = (v: number) => recordStep({ armCircumference: v });
+  const setWristCircumference = (v: number) => recordStep({ wristCircumference: v });
+  const setTrouserLength = (v: number) => recordStep({ trouserLength: v });
+  const setCrotchDepth = (v: number) => recordStep({ crotchDepth: v });
+  const setTrouserHemWidth = (v: number) => recordStep({ trouserHemWidth: v });
+  const setAbayaLength = (v: number) => recordStep({ abayaLength: v });
+  const setAbayaFlareWidth = (v: number) => recordStep({ abayaFlareWidth: v });
+  const setIsAbayaOpenFront = (v: boolean) => recordStep({ isAbayaOpenFront: v });
+  const setFlareAngle = (v: number) => recordStep({ flareAngle: v });
+  const setUnderBust = (v: number) => recordStep({ underBust: v });
+  const setCircleType = (v: CircleSkirtType) => recordStep({ circleType: v });
+  const setNecklineVariant = (v: NecklineVariant) => recordStep({ necklineVariant: v });
+  const setSleeveVariant = (v: SleeveVariant) => recordStep({ sleeveVariant: v });
+  const setSeamAllowanceMm = (v: number) => recordStep({ seamAllowanceMm: v });
+  const setAnnotations = (anns: PatternAnnotation[] | ((prev: PatternAnnotation[]) => PatternAnnotation[])) => {
+    const nextAnns = typeof anns === "function" ? anns(state.annotations) : anns;
+    recordStep({ annotations: nextAnns });
+  };
+
+  // --- Tiling Map Piece Filter ---
+  const [tilingPieceFilter, setTilingPieceFilter] = useState<string>("all");
+
+  // --- AI Handoff Banner State ---
+  const [aiImportInfo, setAiImportInfo] = useState<{
+    tailorNotes?: string;
+    neckline?: string;
+    sleeve?: string;
+    silhouette?: string;
+    confidence?: number;
+    previewUrl?: string;
+  } | null>(null);
+
+  // Layer visibility state
+  const [layers, setLayers] = useState<SvgLayerVisibility>({
+    cutLines: true,
+    seamAllowance: true,
+    grainline: true,
+    darts: true,
+    labels: true,
+    dimensions: false,
+    grid: true,
+    calibrationBox: true,
+    annotations: true,
+  });
+
+  // Modal control
+  const [isPrintModalOpen, setIsPrintModalOpen] = useState(false);
+  const [focusedPrintPieceId, setFocusedPrintPieceId] = useState<string | undefined>(undefined);
+  const { info, success, error } = useToast();
+
+  // Undo / Redo Callbacks
+  const handleUndo = useCallback(() => {
+    const res = undo();
+    if (res) {
+      info("↺ تراجع عن آخر تعديل");
+    }
+  }, [undo, info]);
+
+  const handleRedo = useCallback(() => {
+    const res = redo();
+    if (res) {
+      info("↻ تم إعادة التقدم");
+    }
+  }, [redo, info]);
+
+  // Global Keyboard Shortcuts (Ctrl+Z, Ctrl+Y, Ctrl+Shift+Z)
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+
+      if ((e.ctrlKey || e.metaKey) && (e.key === "z" || e.key === "Z") && !e.shiftKey) {
+        e.preventDefault();
+        handleUndo();
+      } else if (
+        (e.ctrlKey || e.metaKey) &&
+        (e.key === "y" || e.key === "Y" || (e.shiftKey && (e.key === "z" || e.key === "Z")))
+      ) {
+        e.preventDefault();
+        handleRedo();
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [handleUndo, handleRedo]);
+
+  // 1. Process AI Import payload from SessionStorage when arriving from /vision
+  useEffect(() => {
+    if (fromAi && typeof window !== "undefined") {
+      try {
+        const raw = sessionStorage.getItem("patternai_ai_features");
+        const preview = sessionStorage.getItem("patternai_ai_preview");
+        if (raw) {
+          const feat = JSON.parse(raw);
+          setAiImportInfo({
+            tailorNotes: feat.tailorNotesAr,
+            neckline: feat.neckline,
+            sleeve: feat.sleeveLength,
+            silhouette: feat.silhouette,
+            confidence: feat.confidence?.silhouette ? Math.round(feat.confidence.silhouette * 100) : 92,
+            previewUrl: preview || undefined,
+          });
+
+          const updates: Partial<StudioSnapshot> = {};
+          if (feat.neckline) updates.necklineVariant = feat.neckline as NecklineVariant;
+          if (feat.sleeveLength) {
+            if (feat.sleeveLength === "bishop") updates.sleeveVariant = "bishop";
+            else if (feat.sleeveLength === "flutter") updates.sleeveVariant = "flutter";
+            else if (feat.sleeveLength === "cap") updates.sleeveVariant = "cap";
+            else updates.sleeveVariant = "straight";
+          }
+
+          recordStep(updates);
+          info("تم تطبيق تفاصيل الذكاء الاصطناعي على استوديو البترونات ✨");
+          sessionStorage.removeItem("patternai_ai_features");
+        }
+      } catch (e) {
+        console.warn("Could not parse AI handoff payload", e);
+      }
+    }
+  }, [fromAi, recordStep, info]);
+
+  // 2. Sync state when selected client changes
+  useEffect(() => {
+    if (latestM) {
+      recordStep({
+        waist: latestM.waist,
+        hips: latestM.hips,
+        bust: latestM.bust,
+        shoulder: latestM.shoulderWidth,
+        backLength: latestM.backLength || 41,
+        skirtLength: latestM.skirtLength || 65,
+        dressLength: latestM.dressLength || 110,
+        sleeveLength: latestM.sleeveLength || 58,
+        armCircumference: latestM.armCircumference || 30,
+        wristCircumference: latestM.wristCircumference || 22,
+      });
+      info(`تم تحميل قياسات ${currentClient?.name} إلى الاستوديو`);
+    }
+  }, [selectedClientId]);
+
+  // Formatted last saved clock
+  const lastSavedFormatted = useMemo(() => {
+    return lastSavedTime.toLocaleTimeString("ar-SA", {
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+    });
+  }, [lastSavedTime]);
+
+  // Apply ready-made standard size
+  const handleApplyStandardSize = (sizeCode: string) => {
+    const sz = STANDARD_SIZES.find((s) => s.code === sizeCode);
+    if (!sz) return;
+
+    recordStep({
+      bust: sz.bust,
+      waist: sz.waist,
+      hips: sz.hips,
+      shoulder: sz.shoulder,
+      backLength: sz.backLength,
+    });
+
+    info(`تم تطبيق القياسات القياسية للمقاس ${sz.name}`);
+  };
+
+  // Reset to initial client or default
+  const handleResetMeasurements = () => {
+    if (latestM) {
+      recordStep({
+        waist: latestM.waist,
+        hips: latestM.hips,
+        bust: latestM.bust,
+        shoulder: latestM.shoulderWidth,
+        backLength: latestM.backLength || 41,
+        skirtLength: latestM.skirtLength || 65,
+        dressLength: latestM.dressLength || 110,
+        sleeveLength: latestM.sleeveLength || 58,
+        armCircumference: latestM.armCircumference || 30,
+        wristCircumference: latestM.wristCircumference || 22,
+      });
+    } else {
+      recordStep({
+        bust: 92,
+        waist: 72,
+        hips: 98,
+        shoulder: 40,
+        backLength: 41,
+        skirtLength: 65,
+        dressLength: 110,
+        sleeveLength: 58,
+        armCircumference: 30,
+        wristCircumference: 22,
+      });
+    }
+    info("تمت استعادة القياسات الأولية");
+  };
+
+  // Generate Pattern Draft reactively across all 11 categories
+  const currentDraft: PatternDraft = useMemo(() => {
+    let baseDraft: PatternDraft;
+
+    if (garmentType === "basic-skirt") {
+      baseDraft = generateBasicSkirtPattern({
+        waistCm: waist,
+        hipsCm: hips,
+        skirtLengthCm: skirtLength,
+        flareAngleDeg: flareAngle,
+        seamAllowanceMm,
+      });
+    } else if (garmentType === "circle-skirt") {
+      baseDraft = generateCircleSkirtPattern({
+        waistCm: waist,
+        skirtLengthCm: skirtLength,
+        circleType,
+        seamAllowanceMm,
+      });
+    } else if (garmentType === "bodice-block") {
+      baseDraft = generateBodiceBlockPattern({
+        bustCm: bust,
+        waistCm: waist,
+        backLengthCm: backLength,
+        shoulderWidthCm: shoulder,
+        necklineVariant,
+        seamAllowanceMm,
+      });
+    } else if (garmentType === "fitted-dress") {
+      baseDraft = generateFittedDressPattern({
+        bustCm: bust,
+        waistCm: waist,
+        hipsCm: hips,
+        backLengthCm: backLength,
+        shoulderWidthCm: shoulder,
+        dressLengthCm: dressLength,
+        necklineVariant,
+        seamAllowanceMm,
+      });
+    } else if (garmentType === "mermaid-dress") {
+      baseDraft = generateMermaidDressPattern({
+        bustCm: bust,
+        waistCm: waist,
+        hipsCm: hips,
+        backLengthCm: backLength,
+        shoulderWidthCm: shoulder,
+        dressLengthCm: dressLength,
+        kneeDepthCm: kneeDepth,
+        flareWidthCm: mermaidFlareWidth,
+        trainLengthCm: trainLength,
+        necklineVariant,
+        seamAllowanceMm,
+      });
+    } else if (garmentType === "empire-dress") {
+      baseDraft = generateEmpireDressPattern({
+        bustCm: bust,
+        underBustCm: underBust,
+        waistCm: waist,
+        hipsCm: hips,
+        dressLengthCm: dressLength,
+        shoulderWidthCm: shoulder,
+        empireHeightCm: empireHeight,
+        necklineVariant,
+        seamAllowanceMm,
+      });
+    } else if (garmentType === "jacket-block") {
+      baseDraft = generateJacketBlockPattern({
+        bustCm: bust,
+        waistCm: waist,
+        hipsCm: hips,
+        backLengthCm: backLength,
+        shoulderWidthCm: shoulder,
+        jacketLengthCm: jacketLength,
+        lapelWidthCm: lapelWidth,
+        seamAllowanceMm,
+      });
+    } else if (garmentType === "basic-sleeve") {
+      if (sleeveVariant === "raglan") {
+        baseDraft = generateRaglanSleevePattern({
+          armCircumferenceCm: armCircumference,
+          sleeveLengthCm: sleeveLength + 8,
+          wristCircumferenceCm: wristCircumference,
+          bustCm: bust,
+          seamAllowanceMm,
+        });
+      } else {
+        baseDraft = generateBasicSleevePattern({
+          armCircumferenceCm: armCircumference,
+          sleeveLengthCm: sleeveLength,
+          wristCircumferenceCm: wristCircumference,
+          bustCm: bust,
+          sleeveVariant,
+          seamAllowanceMm,
+        });
+      }
+    } else if (garmentType === "womens-trouser") {
+      baseDraft = generateBasicTrouserPattern({
+        waistCm: waist,
+        hipsCm: hips,
+        trouserLengthCm: trouserLength,
+        crotchDepthCm: crotchDepth,
+        hemWidthCm: trouserHemWidth,
+        seamAllowanceMm,
+      });
+    } else if (garmentType === "abaya-kaftan") {
+      baseDraft = generateAbayaKaftanPattern({
+        bustCm: bust,
+        totalLengthCm: abayaLength,
+        sleeveLengthCm: sleeveLength + 12,
+        flareWidthCm: abayaFlareWidth,
+        isOpenFront: isAbayaOpenFront,
+        seamAllowanceMm,
+      });
+    } else {
+      baseDraft = generateFlareDressPattern({
+        bustCm: bust,
+        waistCm: waist,
+        hipsCm: hips,
+        backLengthCm: backLength,
+        shoulderWidthCm: shoulder,
+        dressLengthCm: dressLength,
+        necklineVariant,
+        seamAllowanceMm,
+      });
+    }
+
+    return {
+      ...baseDraft,
+      annotations,
+    };
+  }, [
+    garmentType,
+    waist,
+    hips,
+    bust,
+    shoulder,
+    backLength,
+    skirtLength,
+    dressLength,
+    underBust,
+    empireHeight,
+    kneeDepth,
+    mermaidFlareWidth,
+    trainLength,
+    circleType,
+    jacketLength,
+    lapelWidth,
+    sleeveLength,
+    armCircumference,
+    wristCircumference,
+    trouserLength,
+    crotchDepth,
+    trouserHemWidth,
+    abayaLength,
+    abayaFlareWidth,
+    isAbayaOpenFront,
+    flareAngle,
+    seamAllowanceMm,
+    necklineVariant,
+    sleeveVariant,
+    annotations,
   ]);
 
+  const handleAddAnnotation = (ann: PatternAnnotation) => {
+    setAnnotations((prev) => [...prev, ann]);
+    success("تمت إضافة الملاحظة على البترون بنجاح 📌");
+  };
+
+  const handleUpdateAnnotation = (updatedAnn: PatternAnnotation) => {
+    setAnnotations((prev) => prev.map((a) => (a.id === updatedAnn.id ? updatedAnn : a)));
+  };
+
+  const handleDeleteAnnotation = (id: string) => {
+    setAnnotations((prev) => prev.filter((a) => a.id !== id));
+    info("تم حذف الملاحظة");
+  };
   const grid = useMemo(
-    () => calculateTilingGrid(currentDraft.totalWidthMm, currentDraft.totalHeightMm, selectedPaperSize, 10),
-    [currentDraft.totalWidthMm, currentDraft.totalHeightMm, selectedPaperSize]
+    () =>
+      calculatePiecesTilingGrid(
+        currentDraft,
+        tilingPieceFilter === "all" ? undefined : [tilingPieceFilter],
+        selectedPaperSize,
+        10
+      ),
+    [currentDraft, tilingPieceFilter, selectedPaperSize]
   );
 
   const clientSelectOptions = [
@@ -267,6 +579,11 @@ export default function StudioClientWrapper({
       label: `👤 ${c.name} (${c.measurements[0] ? `صدر ${c.measurements[0].bust} / خصر ${c.measurements[0].waist}` : "بدون قياس"})`,
     })),
   ];
+
+  const handleOpenPrintModal = (pieceId?: string) => {
+    setFocusedPrintPieceId(pieceId);
+    setIsPrintModalOpen(true);
+  };
 
   const handleSaveDesignToDb = async () => {
     try {
@@ -286,15 +603,10 @@ export default function StudioClientWrapper({
             backLength,
             skirtLength,
             dressLength,
-            sleeveLength,
-            armCircumference,
-            wristCircumference,
-            trouserLength,
-            crotchDepth,
-            trouserHemWidth,
-            abayaLength,
-            abayaFlareWidth,
-            flareAngle,
+            underBust,
+            necklineVariant,
+            sleeveVariant,
+            circleType,
             seamAllowanceMm,
           },
         }),
@@ -316,10 +628,45 @@ export default function StudioClientWrapper({
 
   return (
     <div className="space-y-4 text-right">
+      {/* ================= AI IMPORT BANNER (When arriving from AI Vision) ================= */}
+      {aiImportInfo && (
+        <div className="p-4 rounded-3xl bg-gradient-to-r from-teal-900 via-teal-800 to-stone-900 text-white shadow-lg border border-teal-600/60 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 animate-in fade-in slide-in-from-top-4 duration-300">
+          <div className="flex items-start gap-3">
+            <div className="w-10 h-10 rounded-2xl bg-amber-400 text-stone-950 flex items-center justify-center font-bold shrink-0 shadow-md">
+              <Bot className="w-5 h-5" />
+            </div>
+            <div className="space-y-1">
+              <div className="flex items-center gap-2">
+                <h4 className="text-sm font-black text-white">
+                  تم استيراد تحليل الذكاء الاصطناعي بنجاح
+                </h4>
+                <span className="text-[10px] font-mono bg-teal-700/80 px-2 py-0.5 rounded-full text-teal-200 border border-teal-500/50">
+                  ثقة {aiImportInfo.confidence}%
+                </span>
+              </div>
+              <p className="text-xs text-stone-200 leading-relaxed max-w-2xl">
+                {aiImportInfo.tailorNotes || "تم ضبط قصة الفستان والياقة والأكمام تلقائياً بناءً على تحليل صورة الموديل."}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
+            <button
+              type="button"
+              onClick={() => setAiImportInfo(null)}
+              className="p-2 text-stone-300 hover:text-white hover:bg-white/10 rounded-xl transition-colors"
+              title="إغلاق التنبيه"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* ================= ATELIER TOP MASTER BAR ================= */}
       <div className="bg-white p-4 sm:p-5 rounded-3xl border-2 border-stone-200 shadow-sm space-y-4">
-        {/* Row 1: Studio Header & Client Selector & Master Actions */}
-        <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
+        {/* Row 1: Studio Header, History Controls, Client Selector & Master Actions */}
+        <div className="flex flex-col xl:flex-row items-start xl:items-center justify-between gap-4">
           {/* Studio Branding & Live Metrics */}
           <div className="flex items-center gap-3">
             <div className="w-12 h-12 rounded-2xl bg-teal-800 text-white flex items-center justify-center font-bold shadow-md shrink-0">
@@ -331,35 +678,56 @@ export default function StudioClientWrapper({
                   استوديو البترونات الهندسي
                 </h2>
                 <span className="bg-teal-100 text-teal-800 text-[11px] font-mono font-bold px-2 py-0.5 rounded-md">
-                  CAD v2.0
+                  CAD Pro
                 </span>
               </div>
               <p className="text-xs text-stone-500 font-sans">
-                {currentDraft.title} • {currentDraft.pieces.length} أجزاء تفصيل • مقياس 100% دقيق
+                {currentDraft.title} • {currentDraft.pieces.length} أجزاء تفصيل • مقياس 100% حقيقي
               </p>
             </div>
           </div>
 
-          {/* Client Quick Picker */}
-          <div className="flex items-center gap-2 w-full lg:w-auto">
-            <div className="min-w-[240px] flex-1">
+          {/* Autosave & Version Milestones Cluster */}
+          <div className="flex flex-wrap items-center gap-1.5 bg-stone-50 p-1.5 rounded-2xl border border-stone-200 shadow-sm">
+            {/* Version Milestones Button */}
+            <button
+              type="button"
+              onClick={() => setIsMilestonesModalOpen(true)}
+              className="px-2.5 py-1.5 rounded-xl text-xs font-bold text-teal-900 bg-white hover:bg-teal-50 border border-stone-200 hover:border-teal-300 shadow-sm transition-all flex items-center gap-1.5 min-h-[38px] cursor-pointer"
+              title="سجل النسخ والمسودات المحفوظة"
+            >
+              <Bookmark className="w-3.5 h-3.5 text-teal-700" />
+              <span>النسخ ({milestones.length})</span>
+            </button>
+
+            <div className="w-[1px] h-4 bg-stone-300 mx-0.5" />
+
+            {/* Live Auto-save Indicator */}
+            <div className="flex items-center gap-1.5 px-2 text-[11px] font-bold text-stone-600">
+              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+              <span suppressHydrationWarning>
+                محفوظ تلقائياً {isHydrated ? lastSavedFormatted : ""}
+              </span>
+            </div>
+          </div>
+
+          {/* Client Quick Picker & CTAs */}
+          <div className="flex flex-wrap items-center gap-2 w-full xl:w-auto justify-end">
+            <div className="min-w-[200px] flex-1 xl:flex-initial">
               <Select
                 value={selectedClientId}
                 onChange={(e) => setSelectedClientId(e.target.value)}
                 options={clientSelectOptions}
               />
             </div>
-          </div>
 
-          {/* Action CTAs: Print, Save & Fullscreen */}
-          <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto justify-end">
             <Button
               variant="amber"
               size="md"
-              onClick={() => setIsPrintModalOpen(true)}
+              onClick={() => handleOpenPrintModal()}
               leftIcon={<Printer className="w-4 h-4" />}
             >
-              طباعة PDF مقسم ({grid.totalPages} ص)
+              طباعة وتصدير ({grid.totalPages} ص)
             </Button>
 
             <Button
@@ -383,7 +751,7 @@ export default function StudioClientWrapper({
           </div>
         </div>
 
-        {/* Row 2: Visual Garment Type Cards with Size Presets */}
+        {/* Row 2: Visual Garment Type Cards with 11 Advanced Models */}
         <div className="pt-2 border-t border-stone-100">
           <GarmentSelector
             value={garmentType}
@@ -416,12 +784,21 @@ export default function StudioClientWrapper({
             <LayerToggleBar visibility={layers} onChange={setLayers} />
           </div>
 
-          {/* Interactive Pro CAD Canvas */}
+          {/* Interactive Pro CAD Canvas with Direct Undo/Redo in Floating HUD */}
           <PatternCanvas
             draft={currentDraft}
             visibility={layers}
             isFullscreen={isFullscreen}
             onToggleFullscreen={() => setIsFullscreen(!isFullscreen)}
+            onAddAnnotation={handleAddAnnotation}
+            onUpdateAnnotation={handleUpdateAnnotation}
+            onDeleteAnnotation={handleDeleteAnnotation}
+            onUndo={handleUndo}
+            onRedo={handleRedo}
+            canUndo={canUndo}
+            canRedo={canRedo}
+            undoCount={undoCount}
+            redoCount={redoCount}
           />
         </div>
 
@@ -429,67 +806,81 @@ export default function StudioClientWrapper({
         {isSidebarOpen && (
           <div className="lg:col-span-4 bg-white rounded-3xl border-2 border-stone-200 shadow-sm overflow-hidden sticky top-24 space-y-4">
             {/* Dock Tab Selector */}
-            <div className="grid grid-cols-4 bg-stone-100 p-1.5 border-b border-stone-200 text-center text-xs font-bold">
+            <div className="grid grid-cols-5 bg-stone-100 p-1.5 border-b border-stone-200 text-center text-xs font-bold">
               <button
                 type="button"
                 onClick={() => setActiveSidebarTab("measurements")}
                 className={cn(
-                  "py-2.5 px-1.5 rounded-xl transition-all min-h-[44px] flex flex-col items-center justify-center gap-0.5",
+                  "py-2 px-1 rounded-xl transition-all min-h-[44px] flex flex-col items-center justify-center gap-0.5",
                   activeSidebarTab === "measurements"
                     ? "bg-white text-teal-900 shadow-sm font-black"
                     : "text-stone-600 hover:text-stone-900"
                 )}
               >
                 <User className="w-3.5 h-3.5" />
-                <span className="text-[11px]">القياسات</span>
+                <span className="text-[10px]">القياسات</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => setActiveSidebarTab("adjustments")}
                 className={cn(
-                  "py-2.5 px-1.5 rounded-xl transition-all min-h-[44px] flex flex-col items-center justify-center gap-0.5",
+                  "py-2 px-1 rounded-xl transition-all min-h-[44px] flex flex-col items-center justify-center gap-0.5",
                   activeSidebarTab === "adjustments"
                     ? "bg-white text-teal-900 shadow-sm font-black"
                     : "text-stone-600 hover:text-stone-900"
                 )}
               >
                 <SlidersHorizontal className="w-3.5 h-3.5" />
-                <span className="text-[11px]">القصة</span>
+                <span className="text-[10px]">القصة</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => setActiveSidebarTab("pieces")}
                 className={cn(
-                  "py-2.5 px-1.5 rounded-xl transition-all min-h-[44px] flex flex-col items-center justify-center gap-0.5",
+                  "py-2 px-1 rounded-xl transition-all min-h-[44px] flex flex-col items-center justify-center gap-0.5",
                   activeSidebarTab === "pieces"
                     ? "bg-white text-teal-900 shadow-sm font-black"
                     : "text-stone-600 hover:text-stone-900"
                 )}
               >
                 <Layers className="w-3.5 h-3.5" />
-                <span className="text-[11px]">القطع ({currentDraft.pieces.length})</span>
+                <span className="text-[10px]">القطع ({currentDraft.pieces.length})</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => setActiveSidebarTab("tiling")}
                 className={cn(
-                  "py-2.5 px-1.5 rounded-xl transition-all min-h-[44px] flex flex-col items-center justify-center gap-0.5",
+                  "py-2 px-1 rounded-xl transition-all min-h-[44px] flex flex-col items-center justify-center gap-0.5",
                   activeSidebarTab === "tiling"
                     ? "bg-white text-teal-900 shadow-sm font-black"
                     : "text-stone-600 hover:text-stone-900"
                 )}
               >
                 <Grid className="w-3.5 h-3.5" />
-                <span className="text-[11px]">A4 ({grid.totalPages})</span>
+                <span className="text-[10px]">A4 ({grid.totalPages})</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setActiveSidebarTab("annotations")}
+                className={cn(
+                  "py-2 px-1 rounded-xl transition-all min-h-[44px] flex flex-col items-center justify-center gap-0.5",
+                  activeSidebarTab === "annotations"
+                    ? "bg-white text-teal-900 shadow-sm font-black"
+                    : "text-stone-600 hover:text-stone-900"
+                )}
+              >
+                <StickyNote className="w-3.5 h-3.5" />
+                <span className="text-[10px]">ملاحظات ({annotations.length})</span>
               </button>
             </div>
 
             {/* TAB CONTENT AREA */}
             {activeSidebarTab === "measurements" ? (
-              /* ================= TAB 1: Measurements & Mannequin (Pinned Top + Scrollable Body) ================= */
+              /* ================= TAB 1: Measurements & Mannequin ================= */
               <div className="flex flex-col h-[calc(100vh-230px)] min-h-[560px] p-4 gap-3">
                 {/* 1. FIXED PINNED MANNEQUIN */}
                 <div className="shrink-0">
@@ -499,7 +890,7 @@ export default function StudioClientWrapper({
                   />
                 </div>
 
-                {/* 2. FIXED SECTION HEADER */}
+                {/* 2. SECTION HEADER */}
                 <div className="flex items-center justify-between px-1 pt-1 border-t border-stone-100 shrink-0">
                   <span className="text-xs font-bold text-stone-700">
                     تعديل السنتيمترات المباشر:
@@ -516,9 +907,13 @@ export default function StudioClientWrapper({
 
                 {/* 3. SCROLLABLE MEASUREMENT INPUTS */}
                 <div className="flex-1 overflow-y-auto space-y-2.5 pr-1 pl-1">
-                  {/* Torso / Upper Body measurements */}
+                  {/* Bust & Torso */}
                   {(garmentType === "bodice-block" ||
                     garmentType === "a-line-dress" ||
+                    garmentType === "fitted-dress" ||
+                    garmentType === "mermaid-dress" ||
+                    garmentType === "empire-dress" ||
+                    garmentType === "jacket-block" ||
                     garmentType === "abaya-kaftan") && (
                     <>
                       <MeasurementStepper
@@ -551,10 +946,38 @@ export default function StudioClientWrapper({
                     </>
                   )}
 
+                  {/* Empire specific underbust */}
+                  {garmentType === "empire-dress" && (
+                    <>
+                      <MeasurementStepper
+                        label="محيط تحت الصدر (Underbust)"
+                        value={underBust}
+                        onChange={setUnderBust}
+                        onFocus={() => setActiveField("underBust")}
+                        onBlur={() => setActiveField(null)}
+                        highlighted={activeField === "underBust"}
+                        helperText="خط قاعدة الصدر لقصة الإمبير"
+                      />
+                      <MeasurementStepper
+                        label="ارتفاع الصدرية (Empire Height)"
+                        value={empireHeight}
+                        onChange={setEmpireHeight}
+                        onFocus={() => setActiveField("empireHeight" as any)}
+                        onBlur={() => setActiveField(null)}
+                        helperText="من الكتف حتى خط تحت الصدر"
+                      />
+                    </>
+                  )}
+
                   {/* Waist & Hips */}
                   {(garmentType === "basic-skirt" ||
+                    garmentType === "circle-skirt" ||
                     garmentType === "bodice-block" ||
                     garmentType === "a-line-dress" ||
+                    garmentType === "fitted-dress" ||
+                    garmentType === "mermaid-dress" ||
+                    garmentType === "empire-dress" ||
+                    garmentType === "jacket-block" ||
                     garmentType === "womens-trouser") && (
                     <MeasurementStepper
                       label="محيط الخصر (Waist)"
@@ -569,6 +992,10 @@ export default function StudioClientWrapper({
 
                   {(garmentType === "basic-skirt" ||
                     garmentType === "a-line-dress" ||
+                    garmentType === "fitted-dress" ||
+                    garmentType === "mermaid-dress" ||
+                    garmentType === "empire-dress" ||
+                    garmentType === "jacket-block" ||
                     garmentType === "womens-trouser") && (
                     <MeasurementStepper
                       label="محيط الأرداف / الورك (Hips)"
@@ -582,7 +1009,10 @@ export default function StudioClientWrapper({
                   )}
 
                   {/* Dress Length */}
-                  {garmentType === "a-line-dress" && (
+                  {(garmentType === "a-line-dress" ||
+                    garmentType === "fitted-dress" ||
+                    garmentType === "mermaid-dress" ||
+                    garmentType === "empire-dress") && (
                     <MeasurementStepper
                       label="طول الفستان الكلي"
                       value={dressLength}
@@ -594,8 +1024,40 @@ export default function StudioClientWrapper({
                     />
                   )}
 
+                  {/* Mermaid Specifics */}
+                  {garmentType === "mermaid-dress" && (
+                    <>
+                      <MeasurementStepper
+                        label="مستوى تضييق الركبة (Knee Depth)"
+                        value={kneeDepth}
+                        onChange={setKneeDepth}
+                        onFocus={() => setActiveField("kneeDepth")}
+                        onBlur={() => setActiveField(null)}
+                        highlighted={activeField === "kneeDepth"}
+                        helperText="المسافة من الخصر للركبة"
+                      />
+                      <MeasurementStepper
+                        label="اتساع كلوش الذيل (Flare)"
+                        value={mermaidFlareWidth}
+                        onChange={setMermaidFlareWidth}
+                        onFocus={() => setActiveField("flareWidth")}
+                        onBlur={() => setActiveField(null)}
+                        highlighted={activeField === "flareWidth"}
+                        helperText="عرض كلوش الحاشية"
+                      />
+                      <MeasurementStepper
+                        label="طول الذيل الخلفي (Train)"
+                        value={trainLength}
+                        onChange={setTrainLength}
+                        onFocus={() => setActiveField("trainLength" as any)}
+                        onBlur={() => setActiveField(null)}
+                        helperText="امتداد الذيل الإضافي"
+                      />
+                    </>
+                  )}
+
                   {/* Skirt Length */}
-                  {garmentType === "basic-skirt" && (
+                  {(garmentType === "basic-skirt" || garmentType === "circle-skirt") && (
                     <MeasurementStepper
                       label="طول التنورة الكلي"
                       value={skirtLength}
@@ -605,6 +1067,28 @@ export default function StudioClientWrapper({
                       highlighted={activeField === "skirtLength"}
                       helperText="من الخصر حتى الأسفل"
                     />
+                  )}
+
+                  {/* Jacket Length & Lapel */}
+                  {garmentType === "jacket-block" && (
+                    <>
+                      <MeasurementStepper
+                        label="طول الجاكيت الكلي"
+                        value={jacketLength}
+                        onChange={setJacketLength}
+                        onFocus={() => setActiveField("jacketLength")}
+                        onBlur={() => setActiveField(null)}
+                        highlighted={activeField === "jacketLength"}
+                      />
+                      <MeasurementStepper
+                        label="عرض طية الياقة (Lapel)"
+                        value={lapelWidth}
+                        onChange={setLapelWidth}
+                        onFocus={() => setActiveField("lapelWidth")}
+                        onBlur={() => setActiveField(null)}
+                        highlighted={activeField === "lapelWidth"}
+                      />
+                    </>
                   )}
 
                   {/* Sleeve specific measurements */}
@@ -700,198 +1184,398 @@ export default function StudioClientWrapper({
               </div>
             ) : (
               <div className="p-4 space-y-4 max-h-[calc(100vh-230px)] overflow-y-auto">
+                {/* ================= TAB 2: Fit & Styling Adjustments ================= */}
+                {activeSidebarTab === "adjustments" && (
+                  <div className="space-y-4 animate-in fade-in">
+                    {/* Neckline Variant Selector */}
+                    {(garmentType === "bodice-block" ||
+                      garmentType === "a-line-dress" ||
+                      garmentType === "fitted-dress" ||
+                      garmentType === "mermaid-dress" ||
+                      garmentType === "empire-dress") && (
+                      <div className="p-4 rounded-2xl bg-white border border-stone-200 space-y-2">
+                        <label className="text-xs font-bold text-stone-800 block">
+                          شكل وهندسة الياقة (Neckline Style):
+                        </label>
+                        <div className="grid grid-cols-3 gap-1.5">
+                          {[
+                            { id: "round", label: "مستديرة" },
+                            { id: "v_neck", label: "سبعة (V)" },
+                            { id: "square", label: "مربعة" },
+                            { id: "sweetheart", label: "قلب" },
+                            { id: "boat", label: "قارب" },
+                            { id: "scoop", label: "عميقة" },
+                          ].map((neck) => (
+                            <button
+                              key={neck.id}
+                              type="button"
+                              onClick={() => setNecklineVariant(neck.id as NecklineVariant)}
+                              className={cn(
+                                "py-2 px-1 text-xs font-bold rounded-xl border transition-all select-none text-center",
+                                necklineVariant === neck.id
+                                  ? "bg-teal-700 text-white border-teal-700 shadow-sm"
+                                  : "bg-stone-50 text-stone-700 border-stone-200 hover:bg-stone-100"
+                              )}
+                            >
+                              {neck.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
 
-              {/* ================= TAB 2: Fit & Flare Adjustments ================= */}
-              {activeSidebarTab === "adjustments" && (
-                <div className="space-y-4 animate-in fade-in">
-                  {/* Seam Allowance Chip Selector */}
-                  <div className="p-4 rounded-2xl bg-white border border-stone-200 space-y-2">
-                    <label className="text-xs font-bold text-stone-800 block">
-                      عرض هامش الخياطة (Seam Allowance)
-                    </label>
-                    <div className="grid grid-cols-3 gap-1.5">
-                      {[
-                        { value: 10, label: "1.0 سم (للحواف)" },
-                        { value: 15, label: "1.5 سم (قياسي)" },
-                        { value: 20, label: "2.0 سم (عريض)" },
-                      ].map((chip) => (
-                        <button
-                          key={chip.value}
-                          type="button"
-                          onClick={() => setSeamAllowanceMm(chip.value)}
-                          className={cn(
-                            "py-2 px-1 text-xs font-bold rounded-xl border transition-all select-none",
-                            seamAllowanceMm === chip.value
-                              ? "bg-teal-700 text-white border-teal-700 shadow-sm"
-                              : "bg-stone-50 text-stone-700 border-stone-200 hover:bg-stone-100"
-                          )}
-                        >
-                          {chip.label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
+                    {/* Sleeve Variant Selector */}
+                    {garmentType === "basic-sleeve" && (
+                      <div className="p-4 rounded-2xl bg-white border border-stone-200 space-y-2">
+                        <label className="text-xs font-bold text-stone-800 block">
+                          نوع وقصة الكم (Sleeve Pattern Variant):
+                        </label>
+                        <div className="grid grid-cols-2 gap-1.5">
+                          {[
+                            { id: "straight", label: "كم مستقيم كلاسيكي" },
+                            { id: "bishop", label: "كم بيشوب منفوخ بأسورة" },
+                            { id: "flutter", label: "كم كشكش مموج" },
+                            { id: "cap", label: "كم كاب قصير جداً" },
+                            { id: "raglan", label: "كم راغلان متصل بالرقبة" },
+                          ].map((slv) => (
+                            <button
+                              key={slv.id}
+                              type="button"
+                              onClick={() => setSleeveVariant(slv.id as SleeveVariant)}
+                              className={cn(
+                                "py-2.5 px-2 text-xs font-bold rounded-xl border transition-all select-none text-center",
+                                sleeveVariant === slv.id
+                                  ? "bg-teal-700 text-white border-teal-700 shadow-sm"
+                                  : "bg-stone-50 text-stone-700 border-stone-200 hover:bg-stone-100"
+                              )}
+                            >
+                              {slv.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
 
-                  {/* Skirt Flare Angle */}
-                  {garmentType === "basic-skirt" && (
-                    <div className="p-4 rounded-2xl bg-white border border-stone-200 space-y-2">
-                      <label className="text-xs font-bold text-stone-800 block">
-                        اتساع قصة التنورة (Silhouette)
-                      </label>
-                      <div className="grid grid-cols-3 gap-1.5">
-                        {[
-                          { val: 0, label: "مستقيمة (Straight)" },
-                          { val: 5, label: "إيفازيه خفيف (5°)" },
-                          { val: 10, label: "واسعة كلوش (10°)" },
-                        ].map((opt) => (
+                    {/* Basic Skirt Cut Style Selector */}
+                    {garmentType === "basic-skirt" && (
+                      <div className="p-4 rounded-2xl bg-white border border-stone-200 space-y-2">
+                        <label className="text-xs font-bold text-stone-800 block">
+                          قصة واتساع التنورة (Silhouette Flare):
+                        </label>
+                        <div className="grid grid-cols-3 gap-1.5">
+                          {[
+                            { angle: 0, label: "مستقيمة (Pencil)" },
+                            { angle: 5, label: "إيفازيه (A-Line)" },
+                            { angle: 12, label: "كلوش واسع (Flared)" },
+                          ].map((s) => (
+                            <button
+                              key={s.angle}
+                              type="button"
+                              onClick={() => setFlareAngle(s.angle)}
+                              className={cn(
+                                "py-2.5 px-1 text-xs font-bold rounded-xl border transition-all select-none text-center",
+                                flareAngle === s.angle
+                                  ? "bg-teal-700 text-white border-teal-700 shadow-sm"
+                                  : "bg-stone-50 text-stone-700 border-stone-200 hover:bg-stone-100"
+                              )}
+                            >
+                              {s.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Circle Skirt Type Selector */}
+                    {garmentType === "circle-skirt" && (
+                      <div className="p-4 rounded-2xl bg-white border border-stone-200 space-y-2">
+                        <label className="text-xs font-bold text-stone-800 block">
+                          درجة دوران كلوش التنورة الدائرية:
+                        </label>
+                        <div className="grid grid-cols-3 gap-1.5">
+                          {[
+                            { id: "quarter", label: "ربع كلوش (90°)" },
+                            { id: "half", label: "نصف كلوش (180°)" },
+                            { id: "full", label: "دائرة كاملة (360°)" },
+                          ].map((c) => (
+                            <button
+                              key={c.id}
+                              type="button"
+                              onClick={() => setCircleType(c.id as CircleSkirtType)}
+                              className={cn(
+                                "py-2.5 px-1 text-xs font-bold rounded-xl border transition-all select-none text-center",
+                                circleType === c.id
+                                  ? "bg-teal-700 text-white border-teal-700 shadow-sm"
+                                  : "bg-stone-50 text-stone-700 border-stone-200 hover:bg-stone-100"
+                              )}
+                            >
+                              {c.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Abaya Closure Type Selector */}
+                    {garmentType === "abaya-kaftan" && (
+                      <div className="p-4 rounded-2xl bg-white border border-stone-200 space-y-2">
+                        <label className="text-xs font-bold text-stone-800 block">
+                          إغلاق وتصميم العباية:
+                        </label>
+                        <div className="grid grid-cols-2 gap-1.5">
                           <button
-                            key={opt.val}
                             type="button"
-                            onClick={() => setFlareAngle(opt.val)}
+                            onClick={() => setIsAbayaOpenFront(false)}
                             className={cn(
-                              "py-2 px-1 text-xs font-bold rounded-xl border transition-all select-none text-center",
-                              flareAngle === opt.val
+                              "py-2.5 px-2 text-xs font-bold rounded-xl border transition-all select-none text-center",
+                              !isAbayaOpenFront
                                 ? "bg-teal-700 text-white border-teal-700 shadow-sm"
                                 : "bg-stone-50 text-stone-700 border-stone-200 hover:bg-stone-100"
                             )}
                           >
-                            {opt.label}
+                            عباية مسكرة بالكامل (على مثني)
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setIsAbayaOpenFront(true)}
+                            className={cn(
+                              "py-2.5 px-2 text-xs font-bold rounded-xl border transition-all select-none text-center",
+                              isAbayaOpenFront
+                                ? "bg-teal-700 text-white border-teal-700 shadow-sm"
+                                : "bg-stone-50 text-stone-700 border-stone-200 hover:bg-stone-100"
+                            )}
+                          >
+                            عباية مفتوحة للأزرار / طقطق
+                          </button>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Seam Allowance Chip Selector */}
+                    <div className="p-4 rounded-2xl bg-white border border-stone-200 space-y-2">
+                      <label className="text-xs font-bold text-stone-800 block">
+                        عرض هامش الخياطة (Seam Allowance)
+                      </label>
+                      <div className="grid grid-cols-3 gap-1.5">
+                        {[
+                          { value: 10, label: "1.0 سم (للحواف)" },
+                          { value: 15, label: "1.5 سم (قياسي)" },
+                          { value: 20, label: "2.0 سم (عريض)" },
+                        ].map((chip) => (
+                          <button
+                            key={chip.value}
+                            type="button"
+                            onClick={() => setSeamAllowanceMm(chip.value)}
+                            className={cn(
+                              "py-2 px-1 text-xs font-bold rounded-xl border transition-all select-none",
+                              seamAllowanceMm === chip.value
+                                ? "bg-teal-700 text-white border-teal-700 shadow-sm"
+                                : "bg-stone-50 text-stone-700 border-stone-200 hover:bg-stone-100"
+                            )}
+                          >
+                            {chip.label}
                           </button>
                         ))}
                       </div>
                     </div>
-                  )}
 
-                  {/* Abaya Front Style */}
-                  {garmentType === "abaya-kaftan" && (
-                    <div className="p-4 rounded-2xl bg-white border border-stone-200 space-y-2">
-                      <label className="text-xs font-bold text-stone-800 block">
-                        طريقة إغلاق العباية
-                      </label>
-                      <div className="grid grid-cols-2 gap-2">
-                        <button
-                          type="button"
-                          onClick={() => setIsAbayaOpenFront(false)}
-                          className={cn(
-                            "py-2.5 px-2 text-xs font-bold rounded-xl border transition-all select-none text-center",
-                            !isAbayaOpenFront
-                              ? "bg-teal-700 text-white border-teal-700 shadow-sm"
-                              : "bg-stone-50 text-stone-700 border-stone-200 hover:bg-stone-100"
-                          )}
-                        >
-                          مسكرة على مثني
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setIsAbayaOpenFront(true)}
-                          className={cn(
-                            "py-2.5 px-2 text-xs font-bold rounded-xl border transition-all select-none text-center",
-                            isAbayaOpenFront
-                              ? "bg-teal-700 text-white border-teal-700 shadow-sm"
-                              : "bg-stone-50 text-stone-700 border-stone-200 hover:bg-stone-100"
-                          )}
-                        >
-                          مفتوحة للأزرار والسجاف
-                        </button>
+                    {/* Professional Tailoring Tips */}
+                    <div className="p-4 bg-amber-50 rounded-2xl border border-amber-200 text-xs text-amber-900 leading-relaxed space-y-1.5">
+                      <div className="flex items-center gap-1.5 font-bold text-amber-950">
+                        <Sparkles className="w-4 h-4 text-amber-600" />
+                        <span>نصائح الخياطة الهندسية:</span>
                       </div>
+                      <p>
+                        يتم حساب خطوط النسيج (Grainlines) وبنس الصدر والخصر تلقائياً لضمان اتزان القطعة ومنع التفاف القماش أثناء القص والخياطة.
+                      </p>
                     </div>
-                  )}
-
-                  {/* Professional Tailoring Tips */}
-                  <div className="p-4 bg-amber-50 rounded-2xl border border-amber-200 text-xs text-amber-900 leading-relaxed space-y-1.5">
-                    <div className="flex items-center gap-1.5 font-bold text-amber-950">
-                      <Sparkles className="w-4 h-4 text-amber-600" />
-                      <span>نصائح الخياطة الهندسية:</span>
-                    </div>
-                    <p>
-                      يتم حساب خطوط النسيج (Grainlines) وبنس الصدر والخصر تلقائياً لضمان اتزان القطعة ومنع التفاف القماش أثناء القص والخياطة.
-                    </p>
                   </div>
-                </div>
-              )}
+                )}
 
-              {/* ================= TAB 3: Pieces Inspector & Fabric Yardage ================= */}
-              {activeSidebarTab === "pieces" && (
-                <div className="animate-in fade-in">
-                  <PieceInspector draft={currentDraft} />
-                </div>
-              )}
+                {/* ================= TAB 3: Pieces Inspector & Fabric Yardage ================= */}
+                {activeSidebarTab === "pieces" && (
+                  <div className="animate-in fade-in">
+                    <PieceInspector
+                      draft={currentDraft}
+                      onPrintPiece={(pieceId) => handleOpenPrintModal(pieceId)}
+                    />
+                  </div>
+                )}
 
-              {/* ================= TAB 4: Tiling Map Preview ================= */}
-              {activeSidebarTab === "tiling" && (
-                <div className="space-y-4 animate-in fade-in">
-                  {/* Paper Size Selector Dropdown */}
-                  <div className="space-y-1.5 p-3.5 bg-white rounded-2xl border-2 border-stone-200 shadow-sm">
-                    <label className="text-xs font-bold text-stone-800 block">
-                      حجم ورق الطباعة (Paper Size):
-                    </label>
-                    <select
-                      value={selectedPaperSize}
-                      onChange={(e) => setSelectedPaperSize(e.target.value as PaperSize)}
-                      className="w-full px-3 py-2 rounded-xl bg-stone-50 border border-stone-300 text-xs font-bold text-stone-900 focus:outline-none focus:ring-2 focus:ring-teal-700 min-h-[42px] cursor-pointer"
+                {/* ================= TAB 4: Tiling Map Preview ================= */}
+                {activeSidebarTab === "tiling" && (
+                  <div className="space-y-4 animate-in fade-in">
+                    {/* Piece Filter for Tiling Grid */}
+                    <div className="space-y-1.5 p-3.5 bg-white rounded-2xl border-2 border-stone-200 shadow-sm">
+                      <label className="text-xs font-bold text-stone-800 block">
+                        معاينة ترتيب صفحات القطعة:
+                      </label>
+                      <select
+                        value={tilingPieceFilter}
+                        onChange={(e) => setTilingPieceFilter(e.target.value)}
+                        className="w-full px-3 py-2 rounded-xl bg-stone-50 border border-stone-300 text-xs font-bold text-stone-900 focus:outline-none focus:ring-2 focus:ring-teal-700 min-h-[42px] cursor-pointer"
+                      >
+                        <option value="all">📦 جميع القطع معاً ({currentDraft.pieces.length} أجزاء)</option>
+                        {currentDraft.pieces.map((p, idx) => (
+                          <option key={p.id} value={p.id}>
+                            {idx + 1}. {p.name} ({Math.round(p.widthMm / 10)}×{Math.round(p.heightMm / 10)} سم)
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div className="space-y-1.5 p-3.5 bg-white rounded-2xl border-2 border-stone-200 shadow-sm">
+                      <label className="text-xs font-bold text-stone-800 block">
+                        حجم ورق الطباعة (Paper Size):
+                      </label>
+                      <select
+                        value={selectedPaperSize}
+                        onChange={(e) => setSelectedPaperSize(e.target.value as PaperSize)}
+                        className="w-full px-3 py-2 rounded-xl bg-stone-50 border border-stone-300 text-xs font-bold text-stone-900 focus:outline-none focus:ring-2 focus:ring-teal-700 min-h-[42px] cursor-pointer"
+                      >
+                        <option value="A4">📄 ورق A4 القياسي (210×297 مم) - الطابعات المنزلية</option>
+                        <option value="A3">📑 ورق A3 المكتبي (297×420 مم) - طابعات المشاغل</option>
+                        <option value="A0">📐 ورق A0 الهندسي (841×1189 مم) - طابعات البلوتر</option>
+                        <option value="Letter">📜 ورق Letter الأمريكي (215.9×279.4 مم)</option>
+                      </select>
+                    </div>
+
+                    <div className="p-3.5 bg-teal-900 text-white rounded-2xl text-center space-y-1 shadow-sm">
+                      <span className="text-xs text-teal-200 font-bold">
+                        {tilingPieceFilter === "all" ? "مخطط جميع القطع:" : "مخطط القطعة المحددة:"}
+                      </span>
+                      <p className="font-bold text-white text-base">
+                        {grid.columns} أعمدة × {grid.rows} صفوف (
+                        <span className="text-amber-300 font-black">{grid.totalPages}</span> صفحات {selectedPaperSize})
+                      </p>
+                    </div>
+
+                    {/* Visual Grid Map */}
+                    <div
+                      className="grid gap-1.5 p-3 bg-stone-200/70 rounded-2xl border border-stone-300 max-h-52 overflow-y-auto"
+                      style={{
+                        gridTemplateColumns: `repeat(${grid.columns}, minmax(0, 1fr))`,
+                      }}
                     >
-                      <option value="A4">📄 ورق A4 القياسي (210×297 مم) - الطابعات المنزلية</option>
-                      <option value="A3">📑 ورق A3 المكتبي (297×420 مم) - طابعات المشاغل</option>
-                      <option value="A0">📐 ورق A0 الهندسي (841×1189 مم) - طابعات البلوتر</option>
-                      <option value="Letter">📜 ورق Letter الأمريكي (215.9×279.4 مم)</option>
-                    </select>
+                      {Array.from({ length: grid.totalPages }).map((_, idx) => {
+                        const r = Math.floor(idx / grid.columns);
+                        const c = idx % grid.columns;
+                        const rowLetter = ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J"][r] || `R${r + 1}`;
+                        const tileId = `${rowLetter}${c + 1}`;
+
+                        return (
+                          <div
+                            key={idx}
+                            className="aspect-[1/1.4] bg-white border border-stone-300 rounded-lg p-1 flex flex-col items-center justify-center text-[10px] font-bold text-stone-700 shadow-sm hover:border-teal-500 transition-colors"
+                          >
+                            <span className="font-mono text-teal-800">{tileId}</span>
+                            <span className="text-[8px] text-stone-400 font-normal">ص {idx + 1}</span>
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    <Button
+                      variant="amber"
+                      size="lg"
+                      className="w-full"
+                      onClick={() => handleOpenPrintModal(tilingPieceFilter === "all" ? undefined : tilingPieceFilter)}
+                      leftIcon={<Printer className="w-4 h-4" />}
+                    >
+                      {tilingPieceFilter === "all"
+                        ? `طباعة جميع القطع (${grid.totalPages} ص)`
+                        : `طباعة هذه القطعة (${grid.totalPages} ص)`}
+                    </Button>
                   </div>
+                )}
 
-                  <div className="p-3.5 bg-stone-100 rounded-2xl text-center space-y-1">
-                    <span className="text-xs text-stone-500 font-medium">مخطط تقسيم الورق:</span>
-                    <p className="font-bold text-teal-900 text-base">
-                      {grid.columns} أعمدة × {grid.rows} صفوف ({grid.totalPages} صفحات {selectedPaperSize})
-                    </p>
+                {/* ================= TAB 5: Annotations List ================= */}
+                {activeSidebarTab === "annotations" && (
+                  <div className="space-y-3 animate-in fade-in">
+                    <div className="flex items-center justify-between">
+                      <h4 className="text-xs font-bold text-stone-800 flex items-center gap-1.5">
+                        <StickyNote className="w-3.5 h-3.5 text-amber-500" />
+                        <span>ملاحظات الخياطة على البترون ({annotations.length})</span>
+                      </h4>
+                      <span className="text-[10px] text-stone-400">انقري زر "ملاحظة" على الـ Canvas</span>
+                    </div>
+
+                    {annotations.length === 0 ? (
+                      <div className="p-8 text-center bg-stone-50 rounded-2xl border border-dashed border-stone-300 space-y-2">
+                        <StickyNote className="w-8 h-8 text-stone-300 mx-auto" />
+                        <p className="text-xs text-stone-500 font-medium">لا توجد ملاحظات مضافة بعد.</p>
+                        <p className="text-[11px] text-stone-400">
+                          انقري زر <strong>"ملاحظة"</strong> في شريط أدوات الـ Canvas ثم انقري على أي نقطة في البترون لإضافة ملصق توجيهي.
+                        </p>
+                      </div>
+                    ) : (
+                      <div className="space-y-2 max-h-80 overflow-y-auto">
+                        {annotations.map((ann) => (
+                          <div
+                            key={ann.id}
+                            className="p-3 bg-white rounded-2xl border border-stone-200 shadow-sm flex items-start justify-between gap-2"
+                          >
+                            <div className="space-y-1">
+                              <div className="flex items-center gap-1.5">
+                                <span
+                                  className={cn(
+                                    "w-2.5 h-2.5 rounded-full",
+                                    ann.color === "teal"
+                                      ? "bg-teal-600"
+                                      : ann.color === "rose"
+                                      ? "bg-rose-500"
+                                      : ann.color === "stone"
+                                      ? "bg-stone-700"
+                                      : "bg-amber-500"
+                                  )}
+                                />
+                                <span className="text-[10px] font-mono text-stone-400">
+                                  X: {ann.xMm} مم ، Y: {ann.yMm} مم
+                                </span>
+                              </div>
+                              <p className="text-xs font-bold text-stone-800 leading-snug">{ann.text}</p>
+                            </div>
+
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteAnnotation(ann.id)}
+                              className="p-1 text-stone-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 transition-colors"
+                              title="حذف الملاحظة"
+                            >
+                              <X className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
-
-                  {/* Visual Grid Map */}
-                  <div
-                    className="grid gap-1.5 p-3 bg-stone-200/70 rounded-2xl border border-stone-300 max-h-52 overflow-y-auto"
-                    style={{
-                      gridTemplateColumns: `repeat(${grid.columns}, minmax(0, 1fr))`,
-                    }}
-                  >
-                    {Array.from({ length: grid.totalPages }).map((_, idx) => {
-                      const r = Math.floor(idx / grid.columns);
-                      const c = idx % grid.columns;
-                      const rowLetter = ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J"][r] || `R${r + 1}`;
-                      const tileId = `${rowLetter}${c + 1}`;
-
-                      return (
-                        <div
-                          key={idx}
-                          className="aspect-[1/1.4] bg-white border border-stone-300 rounded-lg p-1 flex flex-col items-center justify-center text-[10px] font-bold text-stone-700 shadow-sm hover:border-teal-500 transition-colors"
-                        >
-                          <span className="font-mono text-teal-800">{tileId}</span>
-                          <span className="text-[8px] text-stone-400 font-normal">ص {idx + 1}</span>
-                        </div>
-                      );
-                    })}
-                  </div>
-
-                  <Button
-                    variant="amber"
-                    size="lg"
-                    className="w-full"
-                    onClick={() => setIsPrintModalOpen(true)}
-                    leftIcon={<Printer className="w-4 h-4" />}
-                  >
-                    تجهيز وطباعة PDF ({selectedPaperSize})
-                  </Button>
-                </div>
-              )}
-            </div>
+                )}
+              </div>
             )}
           </div>
         )}
       </div>
 
-      {/* Print Settings Modal */}
+      {/* Print Settings Modal with Per-Piece Selection & Multi-format Export */}
       <PrintSettingsModal
         isOpen={isPrintModalOpen}
-        onClose={() => setIsPrintModalOpen(false)}
+        onClose={() => {
+          setIsPrintModalOpen(false);
+          setFocusedPrintPieceId(undefined);
+        }}
         draft={currentDraft}
         initialPaperSize={selectedPaperSize}
+        initialSelectedPieceId={focusedPrintPieceId}
+      />
+
+      {/* Version Milestones & Draft Snapshots Modal */}
+      <StudioMilestonesModal
+        isOpen={isMilestonesModalOpen}
+        onClose={() => setIsMilestonesModalOpen(false)}
+        milestones={milestones}
+        onSaveMilestone={saveMilestone}
+        onRestoreMilestone={restoreMilestone}
+        onDeleteMilestone={deleteMilestone}
       />
     </div>
   );

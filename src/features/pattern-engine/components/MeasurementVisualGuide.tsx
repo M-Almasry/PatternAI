@@ -21,6 +21,12 @@ export type MeasurementFieldKey =
   | "abayaLength"
   | "abayaFlareWidth"
   | "flareAngle"
+  | "underBust"
+  | "kneeDepth"
+  | "flareWidth"
+  | "jacketLength"
+  | "lapelWidth"
+  | "circleType"
   | null;
 
 export interface MeasurementVisualGuideProps {
@@ -107,9 +113,30 @@ export function MeasurementVisualGuide({
           hint: "من أعلى نقطة في الكتف نزولاً حتى الحذاء أو الأرض.",
         };
       case "abayaFlareWidth":
+      case "flareWidth":
         return {
-          title: "اتساع كلوش العباية (Flare)",
-          hint: "عرض الذيل السفلي لنصف العباية لإعطاء الانسيابية والراحة.",
+          title: "اتساع الكلوش السفلي (Flare Width)",
+          hint: "عرض الذيل السفلي للقطعة لإعطاء حجم الكلوش والتوسع المطلوب.",
+        };
+      case "underBust":
+        return {
+          title: "محيط تحت الصدر (Underbust)",
+          hint: "شريط القياس يمر مباشرة تحت قاعدة الثديين، وهو خط ارتكاز قصة الإمبير.",
+        };
+      case "kneeDepth":
+        return {
+          title: "مستوى تضييق الركبة (Knee Depth)",
+          hint: "المسافة من خط الخصر حتى نقطة التضييق فوق الركبة قبل بداية الكلوش بحورية البحر.",
+        };
+      case "jacketLength":
+        return {
+          title: "طول الجاكيت / البليزر",
+          hint: "من أعلى الكتف عند الرقبة نزولاً حتى الورك أو المستوى المرغوب للجاكيت.",
+        };
+      case "lapelWidth":
+        return {
+          title: "عرض طية الياقة (Lapel Width)",
+          hint: "عرض دوران كسر ياقة البليزر (بين 7 و 10 سم حسب الموديل).",
         };
       default:
         return {

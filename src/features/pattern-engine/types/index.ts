@@ -4,7 +4,49 @@ export type GarmentType =
   | "a-line-dress"
   | "basic-sleeve"
   | "womens-trouser"
-  | "abaya-kaftan";
+  | "abaya-kaftan"
+  | "fitted-dress"
+  | "mermaid-dress"
+  | "empire-dress"
+  | "circle-skirt"
+  | "jacket-block";
+
+export type NecklineVariant =
+  | "round"
+  | "v_neck"
+  | "boat"
+  | "square"
+  | "sweetheart"
+  | "high_collar"
+  | "shirt_collar"
+  | "off_shoulder"
+  | "straight"
+  | "strapless"
+  | "cowl"
+  | "halter"
+  | "scoop";
+
+export type SleeveVariant =
+  | "straight"
+  | "bishop"
+  | "flutter"
+  | "cap"
+  | "raglan"
+  | "elbow"
+  | "three_quarter"
+  | "long";
+
+export interface PatternAnnotation {
+  id: string;
+  xMm: number;
+  yMm: number;
+  text: string;
+  fontSize?: number; // e.g. 11, 15, 20
+  fontWeight?: "normal" | "bold" | "black";
+  color?: "dark" | "teal" | "amber" | "rose" | "stone" | "blue";
+  pieceId?: string;
+  createdAt?: string;
+}
 
 export interface PatternPoint {
   x: number; // in mm
@@ -51,6 +93,7 @@ export interface PatternDraft {
     length?: number;
     unit: string;
   };
+  annotations?: PatternAnnotation[];
 }
 
 export interface SvgLayerVisibility {
@@ -62,6 +105,7 @@ export interface SvgLayerVisibility {
   dimensions?: boolean;
   grid: boolean;
   calibrationBox: boolean;
+  annotations?: boolean;
 }
 
 export type PaperSize = "A4" | "A3" | "A0" | "Letter";
@@ -84,4 +128,6 @@ export interface PdfExportOptions {
   includeCalibrationBox: boolean;
   includeAlignmentMarks: boolean;
   marginMm: number;
+  selectedPieceIds?: string[];
 }
+

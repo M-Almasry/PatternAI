@@ -1,4 +1,4 @@
-import type { PatternDraft, PatternPiece } from "../types";
+import type { PatternDraft, PatternPiece, NecklineVariant } from "../types";
 import { cmToMm } from "@/shared/utils/unitConversion";
 
 export interface BodicePatternInput {
@@ -7,6 +7,7 @@ export interface BodicePatternInput {
   backLengthCm: number;
   shoulderWidthCm: number;
   neckCircumferenceCm?: number;
+  necklineVariant?: NecklineVariant;
   easeAllowanceCm?: number;
   seamAllowanceMm?: number;
 }
@@ -19,6 +20,7 @@ export function generateBodiceBlockPattern(input: BodicePatternInput): PatternDr
   const neckMm = cmToMm(input.neckCircumferenceCm || 36);
   const easeMm = cmToMm(input.easeAllowanceCm ?? 5.0);
   const sa = input.seamAllowanceMm ?? 15;
+  const neckline = input.necklineVariant || "round";
 
   // Key proportional geometric calculations
   const quarterBust = (bustMm + easeMm) / 4;
@@ -31,9 +33,24 @@ export function generateBodiceBlockPattern(input: BodicePatternInput): PatternDr
   const fx0 = sa + 20;
   const fy0 = sa + 30;
 
-  // Points for front
-  const f_neck_x = fx0 + neckRadius;
-  const f_neck_y = fy0 - 15;
+  // Points for front neckline
+  let f_neck_x = fx0 + neckRadius;
+  let f_neck_y = fy0 - 15;
+  let f_neck_center_y = fy0 + neckRadius + 15;
+
+  if (neckline === "v_neck") {
+    f_neck_center_y = fy0 + neckRadius + 70;
+  } else if (neckline === "square") {
+    f_neck_center_y = fy0 + neckRadius + 45;
+    f_neck_x = fx0 + neckRadius + 15;
+  } else if (neckline === "sweetheart") {
+    f_neck_center_y = fy0 + neckRadius + 55;
+    f_neck_x = fx0 + neckRadius + 12;
+  } else if (neckline === "boat") {
+    f_neck_center_y = fy0 + 10;
+    f_neck_x = fx0 + halfShoulder - 25;
+  }
+
   const f_shoulder_x = fx0 + halfShoulder;
   const f_shoulder_y = fy0 + 10;
   const f_armhole_x = fx0 + quarterBust;
@@ -49,8 +66,16 @@ export function generateBodiceBlockPattern(input: BodicePatternInput): PatternDr
   const f_dart_w = 28;
 
   const frontCutPath = `
-    M ${fx0} ${fy0 + neckRadius + 15}
-    Q ${fx0 + neckRadius / 2} ${fy0 + neckRadius + 10} ${f_neck_x} ${f_neck_y}
+    M ${fx0} ${f_neck_center_y}
+    ${
+      neckline === "v_neck"
+        ? `L ${f_neck_x} ${f_neck_y}`
+        : neckline === "square"
+        ? `L ${f_neck_x} ${f_neck_center_y} L ${f_neck_x} ${f_neck_y}`
+        : neckline === "sweetheart"
+        ? `C ${fx0 + 30} ${f_neck_center_y - 15}, ${f_neck_x - 15} ${f_neck_y + 20}, ${f_neck_x} ${f_neck_y}`
+        : `Q ${fx0 + neckRadius / 2} ${f_neck_center_y - 10} ${f_neck_x} ${f_neck_y}`
+    }
     L ${f_shoulder_x} ${f_shoulder_y}
     C ${f_shoulder_x - 10} ${f_shoulder_y + 60}, ${f_armhole_x - 30} ${f_armhole_y - 20}, ${f_armhole_x} ${f_armhole_y}
     L ${f_side_waist_x} ${f_side_waist_y}
@@ -78,7 +103,7 @@ export function generateBodiceBlockPattern(input: BodicePatternInput): PatternDr
     labels: [
       { text: "الأمام - خط المنتصف على ثنية (CF Fold)", x: fx0 + 15, y: fy0 + 100, rotation: 90 },
       { text: `كورساج أساسي | صدر: ${input.bustCm} | خصر: ${input.waistCm}`, x: fx0 + 50, y: fy0 + 160 },
-      { text: "هامش خياطة 1.5 سم مدمج", x: fx0 + 50, y: fy0 + 190, fontSize: 11 },
+      { text: `ياقة: ${neckline} | هامش خياطة 1.5 سم مدمج`, x: fx0 + 50, y: fy0 + 190, fontSize: 11 },
     ],
   };
 
@@ -138,7 +163,7 @@ export function generateBodiceBlockPattern(input: BodicePatternInput): PatternDr
 
   return {
     id: `bodice-${Date.now()}`,
-    title: "بترون الكورساج الأساسي (Bodice Block)",
+    title: `بترون الكورساج الأساسي (${neckline === "v_neck" ? "ياقة V" : neckline === "square" ? "ياقة مربعة" : neckline === "sweetheart" ? "ياقة قلب" : neckline === "boat" ? "ياقة قارب" : "ياقة مستديرة"})`,
     garmentType: "bodice-block",
     totalWidthMm: totalWidth,
     totalHeightMm: totalHeight,

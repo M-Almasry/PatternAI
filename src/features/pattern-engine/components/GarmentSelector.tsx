@@ -30,6 +30,30 @@ const GARMENT_OPTIONS: GarmentOption[] = [
     iconSvg: "👗",
   },
   {
+    id: "fitted-dress",
+    title: "فستان مجسم مخصر",
+    subtitle: "Fitted Sheath Dress",
+    category: "فساتين",
+    piecesCount: 2,
+    iconSvg: "🥻",
+  },
+  {
+    id: "mermaid-dress",
+    title: "فستان حورية البحر",
+    subtitle: "Mermaid Trumpet Dress",
+    category: "فساتين",
+    piecesCount: 2,
+    iconSvg: "🧜‍♀️",
+  },
+  {
+    id: "empire-dress",
+    title: "فستان إمبير رومانسي",
+    subtitle: "Empire Waist Dress",
+    category: "فساتين",
+    piecesCount: 3,
+    iconSvg: "👑",
+  },
+  {
     id: "bodice-block",
     title: "كورساج بلوزة وجذع",
     subtitle: "Torso Bodice Block",
@@ -40,18 +64,34 @@ const GARMENT_OPTIONS: GarmentOption[] = [
   {
     id: "basic-skirt",
     title: "تنورة أساسية وكلوش",
-    subtitle: "Skirt Block & Flare",
+    subtitle: "Straight / A-Line Skirt",
     category: "تنانير",
     piecesCount: 2,
-    iconSvg: "🥻",
+    iconSvg: "🩱",
   },
   {
-    id: "basic-sleeve",
-    title: "كم أساسي مريح",
-    subtitle: "Fitted / Comfort Sleeve",
-    category: "أكمام",
-    piecesCount: 1,
-    iconSvg: "🧤",
+    id: "circle-skirt",
+    title: "تنورة كلوش دائرية",
+    subtitle: "Circle / Full Skirt",
+    category: "تنانير",
+    piecesCount: 2,
+    iconSvg: "🌸",
+  },
+  {
+    id: "jacket-block",
+    title: "جاكيت وبليزر مفصل",
+    subtitle: "Tailored Jacket Block",
+    category: "جاكيتات",
+    piecesCount: 3,
+    iconSvg: "🧥",
+  },
+  {
+    id: "abaya-kaftan",
+    title: "عباية وقفطان خليجي",
+    subtitle: "Abaya & Kaftan Sloper",
+    category: "عبايات ومناسبات",
+    piecesCount: 2,
+    iconSvg: "👘",
   },
   {
     id: "womens-trouser",
@@ -62,12 +102,12 @@ const GARMENT_OPTIONS: GarmentOption[] = [
     iconSvg: "👖",
   },
   {
-    id: "abaya-kaftan",
-    title: "عباية وقفطان خليجي",
-    subtitle: "Abaya & Kaftan Sloper",
-    category: "عبايات ومناسبات",
-    piecesCount: 3,
-    iconSvg: "👘",
+    id: "basic-sleeve",
+    title: "أكمام (أساسي / بيشوب / راغلان)",
+    subtitle: "Sleeve Block Variants",
+    category: "أكمام",
+    piecesCount: 2,
+    iconSvg: "🧤",
   },
 ];
 
@@ -88,7 +128,7 @@ export function GarmentSelector({
   return (
     <div className="space-y-3">
       {/* Garment Grid Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2">
         {GARMENT_OPTIONS.map((garment) => {
           const isSelected = value === garment.id;
 

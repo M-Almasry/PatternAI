@@ -53,11 +53,33 @@ export default function VisionClientWrapper() {
   };
 
   const handleApplyToStudio = (features: ExtractedGarmentFeatures) => {
-    let garmentParam = "basic-skirt";
-    if (features.garmentCategory === "dress") garmentParam = "a-line-dress";
-    if (features.garmentCategory === "bodice_top") garmentParam = "bodice-block";
+    let garmentParam = "a-line-dress";
 
-    router.push(`/studio?garment=${garmentParam}`);
+    if (features.garmentCategory === "dress") {
+      if (features.silhouette === "mermaid") garmentParam = "mermaid-dress";
+      else if (features.silhouette === "empire" || features.waistline === "empire") garmentParam = "empire-dress";
+      else if (features.silhouette === "fitted") garmentParam = "fitted-dress";
+      else garmentParam = "a-line-dress";
+    } else if (features.garmentCategory === "skirt") {
+      if (features.silhouette === "flared") garmentParam = "circle-skirt";
+      else garmentParam = "basic-skirt";
+    } else if (features.garmentCategory === "bodice_top") {
+      if (features.neckline === "shirt_collar" || features.neckline === "high_collar") garmentParam = "jacket-block";
+      else garmentParam = "bodice-block";
+    }
+
+    try {
+      if (typeof window !== "undefined") {
+        sessionStorage.setItem("patternai_ai_features", JSON.stringify(features));
+        if (previewUrl) {
+          sessionStorage.setItem("patternai_ai_preview", previewUrl);
+        }
+      }
+    } catch (e) {
+      console.warn("Could not save to sessionStorage", e);
+    }
+
+    router.push(`/studio?garment=${garmentParam}&from=ai`);
   };
 
   const handleRetake = () => {

@@ -1,4 +1,4 @@
-import type { PatternDraft, PatternPiece } from "../types";
+import type { PatternDraft, PatternPiece, NecklineVariant } from "../types";
 import { cmToMm } from "@/shared/utils/unitConversion";
 
 export interface FlareDressPatternInput {
@@ -8,6 +8,7 @@ export interface FlareDressPatternInput {
   backLengthCm: number;
   shoulderWidthCm: number;
   dressLengthCm: number;
+  necklineVariant?: NecklineVariant;
   easeAllowanceCm?: number;
   seamAllowanceMm?: number;
 }
@@ -21,6 +22,7 @@ export function generateFlareDressPattern(input: FlareDressPatternInput): Patter
   const shoulderMm = cmToMm(input.shoulderWidthCm || 40);
   const easeMm = cmToMm(input.easeAllowanceCm ?? 5.0);
   const sa = input.seamAllowanceMm ?? 15;
+  const neckline = input.necklineVariant || "round";
 
   const quarterBust = (bustMm + easeMm) / 4;
   const quarterWaist = (waistMm + easeMm * 0.4) / 4;
@@ -34,8 +36,23 @@ export function generateFlareDressPattern(input: FlareDressPatternInput): Patter
   const fx0 = sa + 20;
   const fy0 = sa + 30;
 
-  const f_neck_x = fx0 + 68;
-  const f_neck_y = fy0 - 15;
+  let f_neck_x = fx0 + 68;
+  let f_neck_y = fy0 - 15;
+  let f_neck_center_y = fy0 + 80;
+
+  if (neckline === "v_neck") {
+    f_neck_center_y = fy0 + 115;
+  } else if (neckline === "sweetheart") {
+    f_neck_center_y = fy0 + 95;
+    f_neck_x = fx0 + 75;
+  } else if (neckline === "square") {
+    f_neck_center_y = fy0 + 90;
+    f_neck_x = fx0 + 80;
+  } else if (neckline === "boat") {
+    f_neck_center_y = fy0 + 15;
+    f_neck_x = fx0 + halfShoulder - 20;
+  }
+
   const f_shoulder_x = fx0 + halfShoulder;
   const f_shoulder_y = fy0 + 10;
   const f_armhole_x = fx0 + quarterBust;
@@ -48,8 +65,16 @@ export function generateFlareDressPattern(input: FlareDressPatternInput): Patter
   const f_hem_y = fy0 + totalLenMm;
 
   const frontCutPath = `
-    M ${fx0} ${fy0 + 80}
-    Q ${fx0 + 35} ${fy0 + 75} ${f_neck_x} ${f_neck_y}
+    M ${fx0} ${f_neck_center_y}
+    ${
+      neckline === "v_neck"
+        ? `L ${f_neck_x} ${f_neck_y}`
+        : neckline === "square"
+        ? `L ${f_neck_x} ${f_neck_center_y} L ${f_neck_x} ${f_neck_y}`
+        : neckline === "sweetheart"
+        ? `C ${fx0 + 35} ${f_neck_center_y - 20}, ${f_neck_x - 15} ${f_neck_y + 20}, ${f_neck_x} ${f_neck_y}`
+        : `Q ${fx0 + 35} ${f_neck_center_y - 10} ${f_neck_x} ${f_neck_y}`
+    }
     L ${f_shoulder_x} ${f_shoulder_y}
     C ${f_shoulder_x - 10} ${f_shoulder_y + 60}, ${f_armhole_x - 30} ${f_armhole_y - 20}, ${f_armhole_x} ${f_armhole_y}
     Q ${f_waist_x + 5} ${(f_armhole_y + f_waist_y) / 2} ${f_waist_x} ${f_waist_y}
@@ -76,6 +101,7 @@ export function generateFlareDressPattern(input: FlareDressPatternInput): Patter
     labels: [
       { text: "الأمام - خط المنتصف على ثنية القماش", x: fx0 + 20, y: fy0 + 150, rotation: 90 },
       { text: `فستان A-Line كامل | طول: ${input.dressLengthCm} سم`, x: fx0 + 70, y: fy0 + 240 },
+      { text: `ياقة: ${neckline} | هامش 1.5 سم`, x: fx0 + 70, y: fy0 + 270, fontSize: 11 },
     ],
   };
 
@@ -133,7 +159,7 @@ export function generateFlareDressPattern(input: FlareDressPatternInput): Patter
 
   return {
     id: `dress-${Date.now()}`,
-    title: "بترون فستان واسع (A-Line Dress)",
+    title: `بترون فستان واسع (${neckline === "v_neck" ? "ياقة سبعة" : neckline === "sweetheart" ? "ياقة قلب" : neckline === "boat" ? "ياقة قارب" : "A-Line Dress"})`,
     garmentType: "a-line-dress",
     totalWidthMm: totalWidth,
     totalHeightMm: totalHeight,
