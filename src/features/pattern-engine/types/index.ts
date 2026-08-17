@@ -1,4 +1,10 @@
-export type GarmentType = "basic-skirt" | "bodice-block" | "a-line-dress";
+export type GarmentType =
+  | "basic-skirt"
+  | "bodice-block"
+  | "a-line-dress"
+  | "basic-sleeve"
+  | "womens-trouser"
+  | "abaya-kaftan";
 
 export interface PatternPoint {
   x: number; // in mm

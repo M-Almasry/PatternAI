@@ -6,6 +6,9 @@ import {
   generateBasicSkirtPattern,
   generateBodiceBlockPattern,
   generateFlareDressPattern,
+  generateBasicSleevePattern,
+  generateBasicTrouserPattern,
+  generateAbayaKaftanPattern,
   PatternCanvas,
   LayerToggleBar,
   PrintSettingsModal,
@@ -65,6 +68,15 @@ export default function StudioClientWrapper({
   const [backLength, setBackLength] = useState<number>(latestM?.backLength ?? 41);
   const [skirtLength, setSkirtLength] = useState<number>(latestM?.skirtLength ?? 65);
   const [dressLength, setDressLength] = useState<number>(latestM?.dressLength ?? 110);
+  const [sleeveLength, setSleeveLength] = useState<number>(latestM?.sleeveLength ?? 58);
+  const [armCircumference, setArmCircumference] = useState<number>(latestM?.armCircumference ?? 30);
+  const [wristCircumference, setWristCircumference] = useState<number>(latestM?.wristCircumference ?? 22);
+  const [trouserLength, setTrouserLength] = useState<number>(102);
+  const [crotchDepth, setCrotchDepth] = useState<number>(26.5);
+  const [trouserHemWidth, setTrouserHemWidth] = useState<number>(24);
+  const [abayaLength, setAbayaLength] = useState<number>(145);
+  const [abayaFlareWidth, setAbayaFlareWidth] = useState<number>(95);
+  const [isAbayaOpenFront, setIsAbayaOpenFront] = useState<boolean>(false);
   const [flareAngle, setFlareAngle] = useState<number>(0);
   const [seamAllowanceMm, setSeamAllowanceMm] = useState<number>(15);
 
@@ -92,11 +104,14 @@ export default function StudioClientWrapper({
       if (latestM.backLength) setBackLength(latestM.backLength);
       if (latestM.skirtLength) setSkirtLength(latestM.skirtLength);
       if (latestM.dressLength) setDressLength(latestM.dressLength);
+      if (latestM.sleeveLength) setSleeveLength(latestM.sleeveLength);
+      if (latestM.armCircumference) setArmCircumference(latestM.armCircumference);
+      if (latestM.wristCircumference) setWristCircumference(latestM.wristCircumference);
       info(`تم تحميل قياسات ${currentClient?.name} إلى الاستوديو`);
     }
   }, [selectedClientId]);
 
-  // Generate Pattern Draft reactively
+  // Generate Pattern Draft reactively across all 6 categories
   const currentDraft: PatternDraft = useMemo(() => {
     if (garmentType === "basic-skirt") {
       return generateBasicSkirtPattern({
@@ -114,6 +129,38 @@ export default function StudioClientWrapper({
         waistCm: waist,
         backLengthCm: backLength,
         shoulderWidthCm: shoulder,
+        seamAllowanceMm,
+      });
+    }
+
+    if (garmentType === "basic-sleeve") {
+      return generateBasicSleevePattern({
+        armCircumferenceCm: armCircumference,
+        sleeveLengthCm: sleeveLength,
+        wristCircumferenceCm: wristCircumference,
+        bustCm: bust,
+        seamAllowanceMm,
+      });
+    }
+
+    if (garmentType === "womens-trouser") {
+      return generateBasicTrouserPattern({
+        waistCm: waist,
+        hipsCm: hips,
+        trouserLengthCm: trouserLength,
+        crotchDepthCm: crotchDepth,
+        hemWidthCm: trouserHemWidth,
+        seamAllowanceMm,
+      });
+    }
+
+    if (garmentType === "abaya-kaftan") {
+      return generateAbayaKaftanPattern({
+        bustCm: bust,
+        totalLengthCm: abayaLength,
+        sleeveLengthCm: sleeveLength + 12, // From neck point
+        flareWidthCm: abayaFlareWidth,
+        isOpenFront: isAbayaOpenFront,
         seamAllowanceMm,
       });
     }
@@ -136,6 +183,15 @@ export default function StudioClientWrapper({
     backLength,
     skirtLength,
     dressLength,
+    sleeveLength,
+    armCircumference,
+    wristCircumference,
+    trouserLength,
+    crotchDepth,
+    trouserHemWidth,
+    abayaLength,
+    abayaFlareWidth,
+    isAbayaOpenFront,
     flareAngle,
     seamAllowanceMm,
   ]);
@@ -171,6 +227,14 @@ export default function StudioClientWrapper({
             backLength,
             skirtLength,
             dressLength,
+            sleeveLength,
+            armCircumference,
+            wristCircumference,
+            trouserLength,
+            crotchDepth,
+            trouserHemWidth,
+            abayaLength,
+            abayaFlareWidth,
             flareAngle,
             seamAllowanceMm,
           },
@@ -213,7 +277,7 @@ export default function StudioClientWrapper({
             onClick={handleSaveDesignToDb}
             leftIcon={<Save className="w-4 h-4" />}
           >
-            حفظ البترون في قاعدة البيانات
+            حفظ في قاعدة البيانات
           </Button>
 
           <Button
@@ -226,19 +290,22 @@ export default function StudioClientWrapper({
           </Button>
         </div>
 
-        {/* Center: Garment Type Switcher */}
+        {/* Center: Garment Type Switcher (All 6 Master Slopers) */}
         <div className="flex items-center gap-1.5 bg-stone-100 p-1.5 rounded-2xl border border-stone-200 w-full md:w-auto overflow-x-auto">
           {[
-            { id: "basic-skirt", label: "تنورة أساسية (Skirt)" },
-            { id: "bodice-block", label: "كورساج بلوزة (Bodice)" },
             { id: "a-line-dress", label: "فستان واسع (Dress)" },
+            { id: "bodice-block", label: "كورساج بلوزة (Bodice)" },
+            { id: "basic-skirt", label: "تنورة أساسية (Skirt)" },
+            { id: "basic-sleeve", label: "الأكمام (Sleeves)" },
+            { id: "womens-trouser", label: "بنطلون نسائي (Pants)" },
+            { id: "abaya-kaftan", label: "عباية وقفطان (Abaya)" },
           ].map((item) => (
             <button
               key={item.id}
               type="button"
               onClick={() => setGarmentType(item.id as GarmentType)}
               className={cn(
-                "px-4 py-2 text-xs sm:text-sm font-bold rounded-xl transition-all whitespace-nowrap min-h-[40px]",
+                "px-3.5 py-2 text-xs sm:text-sm font-bold rounded-xl transition-all whitespace-nowrap min-h-[40px]",
                 garmentType === item.id
                   ? "bg-teal-700 text-white shadow-sm"
                   : "text-stone-700 hover:text-stone-900 hover:bg-stone-200"
@@ -256,7 +323,7 @@ export default function StudioClientWrapper({
               استوديو البترونات الهندسي
             </h2>
             <p className="text-xs text-stone-500 font-mono">
-              CAD Pattern Drafting Studio
+              Haute-Couture CAD Pattern Studio
             </p>
           </div>
           <div className="w-11 h-11 rounded-2xl bg-teal-100 text-teal-800 flex items-center justify-center font-bold">
@@ -355,10 +422,13 @@ export default function StudioClientWrapper({
 
                   <div className="border-t border-stone-100 pt-3 space-y-3">
                     <h4 className="text-xs font-bold text-stone-500">
-                      تعديل قياسات القطعة الحالية:
+                      القياسات الهندسية للقطعة:
                     </h4>
 
-                    {(garmentType === "bodice-block" || garmentType === "a-line-dress") && (
+                    {/* Torso / Upper Body measurements */}
+                    {(garmentType === "bodice-block" ||
+                      garmentType === "a-line-dress" ||
+                      garmentType === "abaya-kaftan") && (
                       <>
                         <Input
                           label="محيط الصدر"
@@ -387,16 +457,24 @@ export default function StudioClientWrapper({
                       </>
                     )}
 
-                    <Input
-                      label="محيط الخصر"
-                      type="number"
-                      step="0.5"
-                      unit="سم"
-                      value={waist}
-                      onChange={(e) => setWaist(parseFloat(e.target.value) || 0)}
-                    />
+                    {/* Waist & Hips */}
+                    {(garmentType === "basic-skirt" ||
+                      garmentType === "bodice-block" ||
+                      garmentType === "a-line-dress" ||
+                      garmentType === "womens-trouser") && (
+                      <Input
+                        label="محيط الخصر"
+                        type="number"
+                        step="0.5"
+                        unit="سم"
+                        value={waist}
+                        onChange={(e) => setWaist(parseFloat(e.target.value) || 0)}
+                      />
+                    )}
 
-                    {(garmentType === "basic-skirt" || garmentType === "a-line-dress") && (
+                    {(garmentType === "basic-skirt" ||
+                      garmentType === "a-line-dress" ||
+                      garmentType === "womens-trouser") && (
                       <Input
                         label="محيط الأرداف / الورك"
                         type="number"
@@ -405,6 +483,96 @@ export default function StudioClientWrapper({
                         value={hips}
                         onChange={(e) => setHips(parseFloat(e.target.value) || 0)}
                       />
+                    )}
+
+                    {/* Sleeve specific measurements */}
+                    {garmentType === "basic-sleeve" && (
+                      <>
+                        <Input
+                          label="محيط دوران العضلة / الذراع"
+                          type="number"
+                          step="0.5"
+                          unit="سم"
+                          value={armCircumference}
+                          onChange={(e) => setArmCircumference(parseFloat(e.target.value) || 0)}
+                        />
+                        <Input
+                          label="طول الكم المرغوب"
+                          type="number"
+                          step="0.5"
+                          unit="سم"
+                          value={sleeveLength}
+                          onChange={(e) => setSleeveLength(parseFloat(e.target.value) || 0)}
+                        />
+                        <Input
+                          label="محيط المعصم / فتحة الأسورة"
+                          type="number"
+                          step="0.5"
+                          unit="سم"
+                          value={wristCircumference}
+                          onChange={(e) => setWristCircumference(parseFloat(e.target.value) || 0)}
+                        />
+                      </>
+                    )}
+
+                    {/* Trouser specific measurements */}
+                    {garmentType === "womens-trouser" && (
+                      <>
+                        <Input
+                          label="طول البنطلون الكلي"
+                          type="number"
+                          step="0.5"
+                          unit="سم"
+                          value={trouserLength}
+                          onChange={(e) => setTrouserLength(parseFloat(e.target.value) || 0)}
+                        />
+                        <Input
+                          label="عمق الحِجر / السرج (Crotch Depth)"
+                          type="number"
+                          step="0.5"
+                          unit="سم"
+                          value={crotchDepth}
+                          onChange={(e) => setCrotchDepth(parseFloat(e.target.value) || 0)}
+                        />
+                        <Input
+                          label="اتساع فتحة القدم السفلية (Hem)"
+                          type="number"
+                          step="0.5"
+                          unit="سم"
+                          value={trouserHemWidth}
+                          onChange={(e) => setTrouserHemWidth(parseFloat(e.target.value) || 0)}
+                        />
+                      </>
+                    )}
+
+                    {/* Abaya specific measurements */}
+                    {garmentType === "abaya-kaftan" && (
+                      <>
+                        <Input
+                          label="طول العباية الكلي من الكتف"
+                          type="number"
+                          step="0.5"
+                          unit="سم"
+                          value={abayaLength}
+                          onChange={(e) => setAbayaLength(parseFloat(e.target.value) || 0)}
+                        />
+                        <Input
+                          label="طول الكم من الرقبة للرسغ"
+                          type="number"
+                          step="0.5"
+                          unit="سم"
+                          value={sleeveLength + 12}
+                          onChange={(e) => setSleeveLength((parseFloat(e.target.value) || 70) - 12)}
+                        />
+                        <Input
+                          label="اتساع الكلوش السفلي للعباية"
+                          type="number"
+                          step="0.5"
+                          unit="سم"
+                          value={abayaFlareWidth}
+                          onChange={(e) => setAbayaFlareWidth(parseFloat(e.target.value) || 0)}
+                        />
+                      </>
                     )}
                   </div>
                 </div>
@@ -447,6 +615,18 @@ export default function StudioClientWrapper({
                     />
                   )}
 
+                  {garmentType === "abaya-kaftan" && (
+                    <Select
+                      label="نوع القفلة الأمامية للعباية"
+                      value={isAbayaOpenFront ? "open" : "closed"}
+                      onChange={(e) => setIsAbayaOpenFront(e.target.value === "open")}
+                      options={[
+                        { value: "closed", label: "عباية مسكرة بالكامل (على مثني)" },
+                        { value: "open", label: "عباية مفتوحة مع أزرار/طق طق وسجاف" },
+                      ]}
+                    />
+                  )}
+
                   <Select
                     label="عرض هامش الخياطة (Seam Allowance)"
                     value={seamAllowanceMm.toString()}
@@ -459,7 +639,7 @@ export default function StudioClientWrapper({
                   />
 
                   <div className="p-3.5 bg-amber-50 rounded-2xl border border-amber-200 text-xs text-amber-900 leading-relaxed">
-                    💡 <strong>نصيحة للخياطة:</strong> يتم رسم البنس وتوزيع التوسيعات تلقائياً بمعادلات هندسية تطابق الفارق بين مقاس الصدر والخصر والورك بدقة.
+                    💡 <strong>نصيحة للخياطة:</strong> يتم حساب خطوط النسيج (Grainline) ومواضع البنس تلقائياً لضمان استقامة القماش وعدم التواء الخياطات الجانبية.
                   </div>
                 </div>
               )}
@@ -484,7 +664,7 @@ export default function StudioClientWrapper({
                     {Array.from({ length: grid.totalPages }).map((_, idx) => {
                       const r = Math.floor(idx / grid.columns);
                       const c = idx % grid.columns;
-                      const rowLetter = ["A", "B", "C", "D", "E", "F"][r] || `R${r + 1}`;
+                      const rowLetter = ["A", "B", "C", "D", "E", "F", "G", "H"][r] || `R${r + 1}`;
                       const tileId = `${rowLetter}${c + 1}`;
 
                       return (
