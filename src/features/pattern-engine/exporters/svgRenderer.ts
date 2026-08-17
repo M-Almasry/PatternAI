@@ -15,12 +15,37 @@ export function renderPatternSvg(
   const { totalWidthMm, totalHeightMm, pieces } = draft;
 
   let piecesSvg = "";
-  let offsetX = 30;
+  let offsetX = 40;
 
   pieces.forEach((piece) => {
+    // 1. Separate Edge / Alignment labels from General piece info to eliminate collision
+    const edgeLabels = (piece.labels || []).filter((lbl) => {
+      // Rotation 90 or specific edge notes (like Notch or Fold)
+      return (
+        lbl.rotation === 90 ||
+        lbl.text.includes("ثنية") ||
+        lbl.text.includes("سحاب") ||
+        lbl.text.includes("Notch") ||
+        lbl.text.includes("Front") ||
+        lbl.text.includes("Back")
+      );
+    });
+
+    const infoLabels = (piece.labels || []).filter((lbl) => {
+      return !edgeLabels.includes(lbl);
+    });
+
+    // Geometric Center for the Piece Info Card
+    const cardCenterX = piece.widthMm * 0.5;
+    const cardCenterY = Math.min(Math.max(piece.heightMm * 0.38, 140), piece.heightMm - 140);
+
+    // Card height calculation based on items
+    const cardHeight = 60 + infoLabels.length * 20;
+    const cardWidth = Math.min(Math.max(piece.widthMm * 0.7, 240), 320);
+
     // Piece group with translation
     piecesSvg += `
-      <g id="${piece.id}" transform="translate(${offsetX}, 25)">
+      <g id="${piece.id}" transform="translate(${offsetX}, 30)">
         <!-- Outer Cut Path -->
         ${
           visibility.cutLines
@@ -28,49 +53,78 @@ export function renderPatternSvg(
             : ""
         }
 
-        <!-- Grainline (Line & Arrows with dedicated stroke, Badge with clean text) -->
+        <!-- Grainline (Clean Technical Arrow - Never Collides with Text) -->
         ${
           visibility.grainline && piece.grainline
             ? `
             <g class="grainline">
-              <!-- Arrows and central line -->
+              <!-- Double arrow line -->
               <g stroke="#0d9488" stroke-width="1.8">
-                <line x1="${piece.grainline.start.x}" y1="${piece.grainline.start.y}" x2="${piece.grainline.end.x}" y2="${piece.grainline.end.y}" stroke-dasharray="8 4" />
+                <line x1="${piece.grainline.start.x}" y1="${piece.grainline.start.y}" x2="${piece.grainline.end.x}" y2="${piece.grainline.end.y}" stroke-dasharray="10 5" />
                 <polyline points="${piece.grainline.start.x - 6},${piece.grainline.start.y + 12} ${piece.grainline.start.x},${piece.grainline.start.y} ${piece.grainline.start.x + 6},${piece.grainline.start.y + 12}" fill="none" stroke-width="2" />
                 <polyline points="${piece.grainline.end.x - 6},${piece.grainline.end.y - 12} ${piece.grainline.end.x},${piece.grainline.end.y} ${piece.grainline.end.x + 6},${piece.grainline.end.y - 12}" fill="none" stroke-width="2" />
               </g>
               
-              <!-- Grainline Pill Label (Explicit stroke="none" for clean crisp font) -->
-              <g transform="translate(${piece.grainline.start.x}, ${(piece.grainline.start.y + piece.grainline.end.y) / 2})" stroke="none">
-                <rect x="-95" y="-14" width="190" height="28" rx="14" fill="#ffffff" stroke="#0d9488" stroke-width="1.5" />
-                <text x="0" y="5" fill="#0f766e" font-size="12" font-weight="800" text-anchor="middle" stroke="none" font-family="system-ui, Tajawal, sans-serif">اتجاه النسيج (Grainline)</text>
+              <!-- Subtle Top Indicator (Placed neatly at the start of grainline) -->
+              <g transform="translate(${piece.grainline.start.x}, ${piece.grainline.start.y + 22})" stroke="none" font-family="system-ui, Tajawal, sans-serif">
+                <text x="8" y="0" fill="#0f766e" font-size="11" font-weight="800" text-anchor="start" stroke="none">اتجاه النسيج ↑</text>
               </g>
             </g>
           `
             : ""
         }
 
-        <!-- Piece Name & Protected Internal Labels -->
+        <!-- Unified Atelier Piece Info Card (Zero-Collision Box) -->
         ${
           visibility.labels
             ? `
-            <g class="labels" font-family="system-ui, Tajawal, sans-serif" stroke="none">
-              <!-- Centered Piece Title Badge -->
-              <g transform="translate(${Math.max(piece.widthMm / 2, 130)}, 40)">
-                <rect x="-140" y="-16" width="280" height="32" rx="16" fill="#ffffff" stroke="#0f766e" stroke-width="1.8" />
-                <text x="0" y="5" font-size="12.5" font-weight="900" fill="#0f766e" text-anchor="middle" stroke="none">${piece.name}</text>
-              </g>
+            <g class="piece-info-card" transform="translate(${cardCenterX}, ${cardCenterY})" stroke="none" font-family="system-ui, Tajawal, sans-serif">
+              <!-- Background Card -->
+              <rect
+                x="${-cardWidth / 2}"
+                y="${-cardHeight / 2}"
+                width="${cardWidth}"
+                height="${cardHeight}"
+                rx="14"
+                fill="#ffffff"
+                fill-opacity="0.96"
+                stroke="#0f766e"
+                stroke-width="1.5"
+              />
+              
+              <!-- Header: Piece Title & Cut Count -->
+              <text x="0" y="${-cardHeight / 2 + 24}" font-size="13" font-weight="900" fill="#0f766e" text-anchor="middle" stroke="none">
+                ${piece.name}
+              </text>
+              
+              <!-- Subtitle: Cut Count & Seam Allowance -->
+              <text x="0" y="${-cardHeight / 2 + 42}" font-size="11" font-weight="700" fill="#57534e" text-anchor="middle" stroke="none">
+                ${piece.cutCount ? `قص: ${piece.cutCount} قطع` : "قص: 1"} • سماح الخياطة: ${draft.seamAllowanceMm || 15} مم
+              </text>
 
-              <!-- Additional Inner Labels -->
-              ${(piece.labels || [])
+              <!-- Additional Detailed Lines -->
+              ${infoLabels
+                .map((lbl, idx) => {
+                  const yPos = -cardHeight / 2 + 62 + idx * 18;
+                  return `
+                    <text x="0" y="${yPos}" font-size="10.5" font-weight="600" fill="#292524" text-anchor="middle" stroke="none">
+                      ${lbl.text}
+                    </text>
+                  `;
+                })
+                .join("")}
+            </g>
+
+            <!-- Dedicated Edge Seam & Notch Labels -->
+            <g class="edge-labels" stroke="none" font-family="system-ui, Tajawal, sans-serif">
+              ${edgeLabels
                 .map((lbl) => {
                   const transform = lbl.rotation
                     ? `transform="rotate(${lbl.rotation} ${lbl.x} ${lbl.y})"`
                     : "";
                   return `
                     <g ${transform} stroke="none">
-                      <rect x="${lbl.x - 90}" y="${lbl.y - 12}" width="180" height="24" rx="12" fill="#fafaf9" fill-opacity="0.9" stroke="#e7e5e4" stroke-width="1" />
-                      <text x="${lbl.x}" y="${lbl.y + 4}" font-size="${lbl.fontSize || 11.5}" font-weight="700" fill="#1c1917" text-anchor="middle" stroke="none">
+                      <text x="${lbl.x}" y="${lbl.y}" font-size="${lbl.fontSize || 11}" font-weight="800" fill="#0f766e" text-anchor="middle" stroke="none">
                         ${lbl.text}
                       </text>
                     </g>
@@ -84,14 +138,14 @@ export function renderPatternSvg(
       </g>
     `;
 
-    offsetX += piece.widthMm + 50;
+    offsetX += piece.widthMm + 60;
   });
 
   // 5x5 cm Calibration Square (50x50 mm)
   const calibrationBoxSvg = visibility.calibrationBox
     ? `
     <g id="calibration-square" transform="translate(40, ${totalHeightMm - 90})">
-      <rect x="0" y="0" width="50" height="50" fill="#fffbeb" stroke="#d97706" stroke-width="2" stroke-dasharray="4 2" rx="4" />
+      <rect x="0" y="0" width="50" height="50" fill="#fffbeb" stroke="#d97706" stroke-width="2" stroke-dasharray="4 2" rx="6" />
       <g stroke="none" font-family="system-ui, Tajawal, sans-serif">
         <text x="25" y="18" font-size="8.5" font-weight="bold" fill="#78350f" text-anchor="middle" stroke="none">مربع معايرة</text>
         <text x="25" y="32" font-size="11" font-weight="black" fill="#d97706" text-anchor="middle" stroke="none">5 × 5 سم</text>
