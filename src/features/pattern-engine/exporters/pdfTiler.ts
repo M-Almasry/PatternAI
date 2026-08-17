@@ -11,7 +11,23 @@ export const PAPER_DIMENSIONS: Record<PaperSize, { widthMm: number; heightMm: nu
 /**
  * Creates a focused draft containing only the selected pieces and adjusts bounding dimensions accordingly
  */
-export function createFilteredDraft(draft: PatternDraft, selectedPieceIds?: string[]): PatternDraft {
+export function createFilteredDraft(draft?: PatternDraft, selectedPieceIds?: string[]): PatternDraft {
+  if (!draft || !draft.pieces || !Array.isArray(draft.pieces)) {
+    return (
+      draft || {
+        id: "empty-draft",
+        title: "مسودة فارغة",
+        garmentType: "a-line-dress",
+        totalWidthMm: 1200,
+        totalHeightMm: 1200,
+        pieces: [],
+        seamAllowanceMm: 15,
+        createdDate: new Date().toISOString(),
+        measurementsSummary: { unit: "cm" },
+      }
+    );
+  }
+
   if (!selectedPieceIds || selectedPieceIds.length === 0 || selectedPieceIds.length === draft.pieces.length) {
     return draft;
   }
@@ -25,8 +41,8 @@ export function createFilteredDraft(draft: PatternDraft, selectedPieceIds?: stri
   let maxH = 500;
 
   filteredPieces.forEach((p) => {
-    totalW += p.widthMm + pieceGap;
-    if (p.heightMm > maxH) maxH = p.heightMm;
+    totalW += (p.widthMm || 400) + pieceGap;
+    if ((p.heightMm || 400) > maxH) maxH = p.heightMm;
   });
 
   return {
@@ -43,12 +59,12 @@ export function calculateTilingGrid(
   paperSize: PaperSize = "A4",
   marginMm = 10
 ): TilingGrid {
-  const paper = PAPER_DIMENSIONS[paperSize];
-  const printableWidthMm = paper.widthMm - marginMm * 2;
-  const printableHeightMm = paper.heightMm - marginMm * 2;
+  const paper = PAPER_DIMENSIONS[paperSize] || PAPER_DIMENSIONS.A4;
+  const printableWidthMm = Math.max(10, paper.widthMm - marginMm * 2);
+  const printableHeightMm = Math.max(10, paper.heightMm - marginMm * 2);
 
-  const columns = Math.max(1, Math.ceil(totalWidthMm / printableWidthMm));
-  const rows = Math.max(1, Math.ceil(totalHeightMm / printableHeightMm));
+  const columns = Math.max(1, Math.ceil((totalWidthMm || 1000) / printableWidthMm));
+  const rows = Math.max(1, Math.ceil((totalHeightMm || 1000) / printableHeightMm));
   const totalPages = Math.max(1, columns * rows);
 
   return {
@@ -68,7 +84,7 @@ export function calculateTilingGrid(
  * Calculates the exact tiling grid for a specific set of selected pieces
  */
 export function calculatePiecesTilingGrid(
-  draft: PatternDraft,
+  draft?: PatternDraft,
   selectedPieceIds?: string[],
   paperSize: PaperSize = "A4",
   marginMm = 10

@@ -59,6 +59,9 @@ import {
   Bot,
   Bookmark,
   CheckCircle2,
+  CheckSquare,
+  Square,
+  Shirt,
 } from "lucide-react";
 import { useToast } from "@/shared/components/Toast";
 import { cn } from "@/shared/utils/cn";
@@ -81,7 +84,7 @@ export default function StudioClientWrapper({
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [activeSidebarTab, setActiveSidebarTab] = useState<
-    "measurements" | "adjustments" | "pieces" | "tiling" | "annotations"
+    "measurements" | "adjustments" | "pieces" | "tiling" | "sewingGuide"
   >("measurements");
   const [activeField, setActiveField] = useState<MeasurementFieldKey>(null);
   const [isSavingDesign, setIsSavingDesign] = useState(false);
@@ -175,6 +178,16 @@ export default function StudioClientWrapper({
   const [trainLength, setTrainLength] = useState<number>(20);
   const [jacketLength, setJacketLength] = useState<number>(70);
   const [lapelWidth, setLapelWidth] = useState<number>(8);
+
+  // Completed sewing checklist steps tracking
+  const [completedSteps, setCompletedSteps] = useState<Record<string, boolean>>({});
+
+  const toggleStep = (stepKey: string) => {
+    setCompletedSteps((prev) => ({
+      ...prev,
+      [stepKey]: !prev[stepKey],
+    }));
+  };
 
   // --- Granular Reactive Setters that Push to History ---
   const setSelectedClientId = (id: string) => recordStep({ selectedClientId: id });
@@ -408,66 +421,18 @@ export default function StudioClientWrapper({
       baseDraft = generateBodiceBlockPattern({
         bustCm: bust,
         waistCm: waist,
+        shoulderWidthCm: shoulder,
         backLengthCm: backLength,
-        shoulderWidthCm: shoulder,
         necklineVariant,
-        seamAllowanceMm,
-      });
-    } else if (garmentType === "fitted-dress") {
-      baseDraft = generateFittedDressPattern({
-        bustCm: bust,
-        waistCm: waist,
-        hipsCm: hips,
-        backLengthCm: backLength,
-        shoulderWidthCm: shoulder,
-        dressLengthCm: dressLength,
-        necklineVariant,
-        seamAllowanceMm,
-      });
-    } else if (garmentType === "mermaid-dress") {
-      baseDraft = generateMermaidDressPattern({
-        bustCm: bust,
-        waistCm: waist,
-        hipsCm: hips,
-        backLengthCm: backLength,
-        shoulderWidthCm: shoulder,
-        dressLengthCm: dressLength,
-        kneeDepthCm: kneeDepth,
-        flareWidthCm: mermaidFlareWidth,
-        trainLengthCm: trainLength,
-        necklineVariant,
-        seamAllowanceMm,
-      });
-    } else if (garmentType === "empire-dress") {
-      baseDraft = generateEmpireDressPattern({
-        bustCm: bust,
-        underBustCm: underBust,
-        waistCm: waist,
-        hipsCm: hips,
-        dressLengthCm: dressLength,
-        shoulderWidthCm: shoulder,
-        empireHeightCm: empireHeight,
-        necklineVariant,
-        seamAllowanceMm,
-      });
-    } else if (garmentType === "jacket-block") {
-      baseDraft = generateJacketBlockPattern({
-        bustCm: bust,
-        waistCm: waist,
-        hipsCm: hips,
-        backLengthCm: backLength,
-        shoulderWidthCm: shoulder,
-        jacketLengthCm: jacketLength,
-        lapelWidthCm: lapelWidth,
         seamAllowanceMm,
       });
     } else if (garmentType === "basic-sleeve") {
       if (sleeveVariant === "raglan") {
         baseDraft = generateRaglanSleevePattern({
-          armCircumferenceCm: armCircumference,
-          sleeveLengthCm: sleeveLength + 8,
-          wristCircumferenceCm: wristCircumference,
           bustCm: bust,
+          sleeveLengthCm: sleeveLength,
+          armCircumferenceCm: armCircumference,
+          wristCircumferenceCm: wristCircumference,
           seamAllowanceMm,
         });
       } else {
@@ -475,8 +440,7 @@ export default function StudioClientWrapper({
           armCircumferenceCm: armCircumference,
           sleeveLengthCm: sleeveLength,
           wristCircumferenceCm: wristCircumference,
-          bustCm: bust,
-          sleeveVariant,
+          sleeveVariant: sleeveVariant,
           seamAllowanceMm,
         });
       }
@@ -498,13 +462,62 @@ export default function StudioClientWrapper({
         isOpenFront: isAbayaOpenFront,
         seamAllowanceMm,
       });
+    } else if (garmentType === "fitted-dress") {
+      baseDraft = generateFittedDressPattern({
+        bustCm: bust,
+        waistCm: waist,
+        hipsCm: hips,
+        shoulderWidthCm: shoulder,
+        backLengthCm: backLength,
+        dressLengthCm: dressLength,
+        necklineVariant,
+        seamAllowanceMm,
+      });
+    } else if (garmentType === "mermaid-dress") {
+      baseDraft = generateMermaidDressPattern({
+        bustCm: bust,
+        waistCm: waist,
+        hipsCm: hips,
+        shoulderWidthCm: shoulder,
+        backLengthCm: backLength,
+        dressLengthCm: dressLength,
+        kneeDepthCm: kneeDepth,
+        flareWidthCm: mermaidFlareWidth,
+        trainLengthCm: trainLength,
+        necklineVariant,
+        seamAllowanceMm,
+      });
+    } else if (garmentType === "empire-dress") {
+      baseDraft = generateEmpireDressPattern({
+        bustCm: bust,
+        underBustCm: underBust,
+        waistCm: waist,
+        hipsCm: hips,
+        shoulderWidthCm: shoulder,
+        empireHeightCm: empireHeight,
+        dressLengthCm: dressLength,
+        necklineVariant,
+        seamAllowanceMm,
+      });
+    } else if (garmentType === "jacket-block") {
+      baseDraft = generateJacketBlockPattern({
+        bustCm: bust,
+        waistCm: waist,
+        hipsCm: hips,
+        shoulderWidthCm: shoulder,
+        backLengthCm: backLength,
+        jacketLengthCm: jacketLength,
+        lapelWidthCm: lapelWidth,
+        seamAllowanceMm,
+      });
     } else {
+      // Default: A-Line Dress
       baseDraft = generateFlareDressPattern({
         bustCm: bust,
         waistCm: waist,
         hipsCm: hips,
-        backLengthCm: backLength,
         shoulderWidthCm: shoulder,
+        backLengthCm: backLength,
         dressLengthCm: dressLength,
         necklineVariant,
         seamAllowanceMm,
@@ -524,14 +537,6 @@ export default function StudioClientWrapper({
     backLength,
     skirtLength,
     dressLength,
-    underBust,
-    empireHeight,
-    kneeDepth,
-    mermaidFlareWidth,
-    trainLength,
-    circleType,
-    jacketLength,
-    lapelWidth,
     sleeveLength,
     armCircumference,
     wristCircumference,
@@ -542,79 +547,174 @@ export default function StudioClientWrapper({
     abayaFlareWidth,
     isAbayaOpenFront,
     flareAngle,
-    seamAllowanceMm,
+    underBust,
+    circleType,
     necklineVariant,
     sleeveVariant,
+    empireHeight,
+    kneeDepth,
+    mermaidFlareWidth,
+    trainLength,
+    jacketLength,
+    lapelWidth,
+    seamAllowanceMm,
     annotations,
   ]);
 
+  // Dynamic Tiling Grid calculation
+  const grid = useMemo(() => {
+    return calculatePiecesTilingGrid(
+      currentDraft,
+      tilingPieceFilter === "all" ? undefined : [tilingPieceFilter],
+      selectedPaperSize,
+      15 // margin mm
+    );
+  }, [currentDraft, selectedPaperSize, tilingPieceFilter]);
+
+  // Client select options
+  const clientSelectOptions = useMemo(() => {
+    return clients.map((c) => ({
+      value: c.id,
+      label: `${c.name} ${c.phone ? `(${c.phone})` : ""}`,
+    }));
+  }, [clients]);
+
+  // Tailoring Assembly Step Checklist
+  const sewingSteps = useMemo(() => {
+    switch (garmentType) {
+      case "a-line-dress":
+      case "fitted-dress":
+        return [
+          { key: "s1", title: "خياطة بنس الصدر والخصر للأمام والخلف وكيّها نحو خط المنتصف." },
+          { key: "s2", title: "تثبيت وخياطة خطوط الأكتاف للأمام والخلف مع شريط تدعيم مرن." },
+          { key: "s3", title: "تشطيب فتحة الياقة (سجاف داخلي أو بييه نظيف)." },
+          { key: "s4", title: "تركيب الأكمام وتثبيتها في فتحة الإبط (Armhole)." },
+          { key: "s5", title: "خياطة خطوط الجوانب من نهاية الكم نزولاً حتى الحاشية السفلية." },
+          { key: "s6", title: "تركيب السحاب المخفي في خط منتصف الظهر أو الجنب." },
+          { key: "s7", title: "ضبط وتثبيت كفّة الذيل السفلية بالكي والتطريز." },
+        ];
+      case "mermaid-dress":
+        return [
+          { key: "m1", title: "خياطة بنس الصدر وتجسيم الكورساج العلوي." },
+          { key: "m2", title: "تجميع قطع كلوش الذيل مع خط الركبة المحدد." },
+          { key: "m3", title: "تثبيت خطوط الأكتاف وسجاف الرقبة." },
+          { key: "m4", title: "خياطة خطوط الجوانب المخصرة مع مراعاة امتداد ذيل الفستان." },
+          { key: "m5", title: "تركيب السحاب المخفي وكفّة حافة ذيل حورية البحر." },
+        ];
+      case "empire-dress":
+        return [
+          { key: "e1", title: "خياطة بنس وقصة الصدرية العلوية (الكورساج الإمبير)." },
+          { key: "e2", title: "كشكشة أو خياطة كسرات الجزء السفلي وتوصيله بخط أسفل الصدر." },
+          { key: "e3", title: "تجميع الأكتاف وسجاف الياقة." },
+          { key: "e4", title: "خياطة الجوانب وتركيب السحاب والكفّة السفلية." },
+        ];
+      case "basic-skirt":
+      case "circle-skirt":
+        return [
+          { key: "sk1", title: "خياطة بنس الخصر للأمام والخلف وكيّها باتجاه المنتصف." },
+          { key: "sk2", title: "خياطة السحاب المخفي في منتصف الظهر أو الجنب." },
+          { key: "sk3", title: "خياطة خطوط الجوانب باتزان تام." },
+          { key: "sk4", title: "تركيب كمر الخصر المقوى بالفازلين أو السجاف الداخلي." },
+          { key: "sk5", title: "تعليق التنورة 24 ساعة لضبط استقامة النسيج قبل كفّة الذيل." },
+          { key: "sk6", title: "ثني وكفّة الحاشية السفلية." },
+        ];
+      case "abaya-kaftan":
+        return [
+          { key: "ab1", title: "تشطيب شريط فتحة الرقبة والأمام (سجاف أو أزرار/طقطق)." },
+          { key: "ab2", title: "خياطة خطوط الأكتاف الممتدة للكم (قصة الكفتان الفضفاضة)." },
+          { key: "ab3", title: "خياطة جوانب العباية من الإبط حتى كلوش الحاشية السفلية." },
+          { key: "ab4", title: "كفّة أساور الأكمام وذيل العباية." },
+        ];
+      case "womens-trouser":
+        return [
+          { key: "tr1", title: "خياطة بنس الخصر للأمام والخلف." },
+          { key: "tr2", title: "تركيب وخياطة سحاب البنطلون (الفلاي / السيرجون)." },
+          { key: "tr3", title: "خياطة خط الحِجر الأمامي والخلفي (خط السرج)." },
+          { key: "tr4", title: "خياطة خطوط الجوانب والخطوط الداخلية للساقين." },
+          { key: "tr5", title: "تركيب كمر البنطلون وحلقات الحزام." },
+          { key: "tr6", title: "ثني وكفّة فتحة القدم السفلية." },
+        ];
+      case "jacket-block":
+        return [
+          { key: "jk1", title: "لصق الحشوة والفازلين المقوي على قطع الصدر والياقة." },
+          { key: "jk2", title: "خياطة بنس الصدر وتجهيز الجيوب الفيلتو / اللطش." },
+          { key: "jk3", title: "خياطة الأكتاف والظهر." },
+          { key: "jk4", title: "تركيب طية الياقة والكول شال." },
+          { key: "jk5", title: "تركيب الأكمام وسفنجات الأكتاف لتثبيت القوام." },
+          { key: "jk6", title: "تثبيت البطانة الداخلية وعمل فتحات الأزرار والكي النهائي." },
+        ];
+      default:
+        return [
+          { key: "gen1", title: "خياطة بنس الكورساج وكيّها بعناية." },
+          { key: "gen2", title: "تثبيت خطوط الأكتاف والجوانب." },
+          { key: "gen3", title: "تركيب الأكمام وسجاف الرقبة." },
+          { key: "gen4", title: "ثني الحواشي وتشطيب القطعة." },
+        ];
+    }
+  }, [garmentType]);
+
+  // Annotation Handlers
   const handleAddAnnotation = (ann: PatternAnnotation) => {
     setAnnotations((prev) => [...prev, ann]);
-    success("تمت إضافة الملاحظة على البترون بنجاح 📌");
+    success("تمت إضافة الملاحظة على البترون");
   };
 
-  const handleUpdateAnnotation = (updatedAnn: PatternAnnotation) => {
-    setAnnotations((prev) => prev.map((a) => (a.id === updatedAnn.id ? updatedAnn : a)));
+  const handleUpdateAnnotation = (updated: PatternAnnotation) => {
+    setAnnotations((prev) => prev.map((a) => (a.id === updated.id ? updated : a)));
   };
 
   const handleDeleteAnnotation = (id: string) => {
     setAnnotations((prev) => prev.filter((a) => a.id !== id));
     info("تم حذف الملاحظة");
   };
-  const grid = useMemo(
-    () =>
-      calculatePiecesTilingGrid(
-        currentDraft,
-        tilingPieceFilter === "all" ? undefined : [tilingPieceFilter],
-        selectedPaperSize,
-        10
-      ),
-    [currentDraft, tilingPieceFilter, selectedPaperSize]
-  );
 
-  const clientSelectOptions = [
-    { value: "", label: "✏️ قياسات يدوية مخصصة بدون حفظ" },
-    ...clients.map((c) => ({
-      value: c.id,
-      label: `👤 ${c.name} (${c.measurements[0] ? `صدر ${c.measurements[0].bust} / خصر ${c.measurements[0].waist}` : "بدون قياس"})`,
-    })),
-  ];
-
+  // Open Print Modal helper
   const handleOpenPrintModal = (pieceId?: string) => {
     setFocusedPrintPieceId(pieceId);
     setIsPrintModalOpen(true);
   };
 
+  // Save to DB Action
   const handleSaveDesignToDb = async () => {
+    if (!selectedClientId) {
+      error("يرجى اختيار عميل أولاً لحفظ البترون في سجله");
+      return;
+    }
+
     try {
       setIsSavingDesign(true);
       const res = await fetch("/api/designs", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          clientId: selectedClientId || null,
-          name: `بترون ${currentDraft.title} - ${currentClient?.name || "زبونة مباشرة"}`,
-          patternDesignName: garmentType,
-          patternOptionsJson: {
+          clientId: selectedClientId,
+          garmentType,
+          title: currentDraft.title,
+          measurements: {
+            bust,
             waist,
             hips,
-            bust,
             shoulder,
             backLength,
             skirtLength,
             dressLength,
-            underBust,
+            sleeveLength,
+            armCircumference,
+            wristCircumference,
+          },
+          options: {
             necklineVariant,
             sleeveVariant,
+            flareAngle,
             circleType,
             seamAllowanceMm,
           },
         }),
       });
 
-      const json = await res.json();
-      if (!res.ok || !json.success) {
-        throw new Error(json.error || "فشل حفظ البترون في قاعدة البيانات");
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        throw new Error(body.message || "فشل حفظ البترون");
       }
 
       success("تم حفظ البترون وسجل القياسات في قاعدة البيانات بنجاح!");
@@ -627,7 +727,7 @@ export default function StudioClientWrapper({
   };
 
   return (
-    <div className="space-y-4 text-right">
+    <div className="space-y-4 text-right select-none">
       {/* ================= AI IMPORT BANNER (When arriving from AI Vision) ================= */}
       {aiImportInfo && (
         <div className="p-4 rounded-3xl bg-gradient-to-r from-teal-900 via-teal-800 to-stone-900 text-white shadow-lg border border-teal-600/60 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 animate-in fade-in slide-in-from-top-4 duration-300">
@@ -654,7 +754,7 @@ export default function StudioClientWrapper({
             <button
               type="button"
               onClick={() => setAiImportInfo(null)}
-              className="p-2 text-stone-300 hover:text-white hover:bg-white/10 rounded-xl transition-colors"
+              className="p-2 text-stone-300 hover:text-white hover:bg-white/10 rounded-xl transition-colors cursor-pointer"
               title="إغلاق التنبيه"
             >
               <X className="w-4 h-4" />
@@ -674,10 +774,10 @@ export default function StudioClientWrapper({
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h2 className="text-xl sm:text-2xl font-black text-stone-900 leading-tight">
+                <h2 className="text-xl sm:text-2xl font-black text-stone-900 leading-tight font-sans">
                   استوديو البترونات الهندسي
                 </h2>
-                <span className="bg-teal-100 text-teal-800 text-[11px] font-mono font-bold px-2 py-0.5 rounded-md">
+                <span className="bg-teal-100 text-teal-900 text-[11px] font-mono font-bold px-2 py-0.5 rounded-md">
                   CAD Pro
                 </span>
               </div>
@@ -688,12 +788,12 @@ export default function StudioClientWrapper({
           </div>
 
           {/* Autosave & Version Milestones Cluster */}
-          <div className="flex flex-wrap items-center gap-1.5 bg-stone-50 p-1.5 rounded-2xl border border-stone-200 shadow-sm">
+          <div className="flex flex-wrap items-center gap-1.5 bg-stone-50 p-1.5 rounded-2xl border border-stone-200 shadow-xs">
             {/* Version Milestones Button */}
             <button
               type="button"
               onClick={() => setIsMilestonesModalOpen(true)}
-              className="px-2.5 py-1.5 rounded-xl text-xs font-bold text-teal-900 bg-white hover:bg-teal-50 border border-stone-200 hover:border-teal-300 shadow-sm transition-all flex items-center gap-1.5 min-h-[38px] cursor-pointer"
+              className="px-3 py-1.5 rounded-xl text-xs font-bold text-teal-900 bg-white hover:bg-teal-50 border border-stone-200 hover:border-teal-300 shadow-xs transition-all flex items-center gap-1.5 min-h-[38px] cursor-pointer"
               title="سجل النسخ والمسودات المحفوظة"
             >
               <Bookmark className="w-3.5 h-3.5 text-teal-700" />
@@ -751,7 +851,7 @@ export default function StudioClientWrapper({
           </div>
         </div>
 
-        {/* Row 2: Visual Garment Type Cards with 11 Advanced Models */}
+        {/* Row 2: Visual Garment Type Selector with 11 Categorized Models */}
         <div className="pt-2 border-t border-stone-100">
           <GarmentSelector
             value={garmentType}
@@ -775,7 +875,7 @@ export default function StudioClientWrapper({
             <button
               type="button"
               onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-2xl bg-white border border-stone-200 text-xs font-bold text-stone-700 hover:bg-stone-50 shadow-sm transition-all min-h-[44px]"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-2xl bg-white border border-stone-200 text-xs font-bold text-stone-700 hover:bg-stone-50 shadow-xs transition-all min-h-[44px] cursor-pointer"
             >
               {isSidebarOpen ? <ChevronRight className="w-4 h-4 text-teal-700" /> : <ChevronLeft className="w-4 h-4 text-teal-700" />}
               <span>{isSidebarOpen ? "إخفاء لوحة الأدوات الجانبية" : "إظهار لوحة الأدوات والقياسات"}</span>
@@ -811,9 +911,9 @@ export default function StudioClientWrapper({
                 type="button"
                 onClick={() => setActiveSidebarTab("measurements")}
                 className={cn(
-                  "py-2 px-1 rounded-xl transition-all min-h-[44px] flex flex-col items-center justify-center gap-0.5",
+                  "py-2 px-1 rounded-xl transition-all min-h-[44px] flex flex-col items-center justify-center gap-0.5 cursor-pointer",
                   activeSidebarTab === "measurements"
-                    ? "bg-white text-teal-900 shadow-sm font-black"
+                    ? "bg-white text-teal-950 shadow-xs font-black"
                     : "text-stone-600 hover:text-stone-900"
                 )}
               >
@@ -825,9 +925,9 @@ export default function StudioClientWrapper({
                 type="button"
                 onClick={() => setActiveSidebarTab("adjustments")}
                 className={cn(
-                  "py-2 px-1 rounded-xl transition-all min-h-[44px] flex flex-col items-center justify-center gap-0.5",
+                  "py-2 px-1 rounded-xl transition-all min-h-[44px] flex flex-col items-center justify-center gap-0.5 cursor-pointer",
                   activeSidebarTab === "adjustments"
-                    ? "bg-white text-teal-900 shadow-sm font-black"
+                    ? "bg-white text-teal-950 shadow-xs font-black"
                     : "text-stone-600 hover:text-stone-900"
                 )}
               >
@@ -839,9 +939,9 @@ export default function StudioClientWrapper({
                 type="button"
                 onClick={() => setActiveSidebarTab("pieces")}
                 className={cn(
-                  "py-2 px-1 rounded-xl transition-all min-h-[44px] flex flex-col items-center justify-center gap-0.5",
+                  "py-2 px-1 rounded-xl transition-all min-h-[44px] flex flex-col items-center justify-center gap-0.5 cursor-pointer",
                   activeSidebarTab === "pieces"
-                    ? "bg-white text-teal-900 shadow-sm font-black"
+                    ? "bg-white text-teal-950 shadow-xs font-black"
                     : "text-stone-600 hover:text-stone-900"
                 )}
               >
@@ -853,28 +953,28 @@ export default function StudioClientWrapper({
                 type="button"
                 onClick={() => setActiveSidebarTab("tiling")}
                 className={cn(
-                  "py-2 px-1 rounded-xl transition-all min-h-[44px] flex flex-col items-center justify-center gap-0.5",
+                  "py-2 px-1 rounded-xl transition-all min-h-[44px] flex flex-col items-center justify-center gap-0.5 cursor-pointer",
                   activeSidebarTab === "tiling"
-                    ? "bg-white text-teal-900 shadow-sm font-black"
+                    ? "bg-white text-teal-950 shadow-xs font-black"
                     : "text-stone-600 hover:text-stone-900"
                 )}
               >
                 <Grid className="w-3.5 h-3.5" />
-                <span className="text-[10px]">A4 ({grid.totalPages})</span>
+                <span className="text-[10px]">طباعة ({grid.totalPages})</span>
               </button>
 
               <button
                 type="button"
-                onClick={() => setActiveSidebarTab("annotations")}
+                onClick={() => setActiveSidebarTab("sewingGuide")}
                 className={cn(
-                  "py-2 px-1 rounded-xl transition-all min-h-[44px] flex flex-col items-center justify-center gap-0.5",
-                  activeSidebarTab === "annotations"
-                    ? "bg-white text-teal-900 shadow-sm font-black"
+                  "py-2 px-1 rounded-xl transition-all min-h-[44px] flex flex-col items-center justify-center gap-0.5 cursor-pointer",
+                  activeSidebarTab === "sewingGuide"
+                    ? "bg-white text-teal-950 shadow-xs font-black"
                     : "text-stone-600 hover:text-stone-900"
                 )}
               >
-                <StickyNote className="w-3.5 h-3.5" />
-                <span className="text-[10px]">ملاحظات ({annotations.length})</span>
+                <Shirt className="w-3.5 h-3.5" />
+                <span className="text-[10px]">الخياطة ({sewingSteps.length})</span>
               </button>
             </div>
 
@@ -892,13 +992,13 @@ export default function StudioClientWrapper({
 
                 {/* 2. SECTION HEADER */}
                 <div className="flex items-center justify-between px-1 pt-1 border-t border-stone-100 shrink-0">
-                  <span className="text-xs font-bold text-stone-700">
+                  <span className="text-xs font-bold text-stone-800">
                     تعديل السنتيمترات المباشر:
                   </span>
                   <button
                     type="button"
                     onClick={handleResetMeasurements}
-                    className="text-[11px] font-bold text-stone-500 hover:text-teal-700 flex items-center gap-1 transition-colors"
+                    className="text-[11px] font-bold text-stone-500 hover:text-teal-700 flex items-center gap-1 transition-colors cursor-pointer"
                   >
                     <RotateCcw className="w-3 h-3" />
                     <span>استعادة الأولية</span>
@@ -962,7 +1062,7 @@ export default function StudioClientWrapper({
                         label="ارتفاع الصدرية (Empire Height)"
                         value={empireHeight}
                         onChange={setEmpireHeight}
-                        onFocus={() => setActiveField("empireHeight" as any)}
+                        onFocus={() => setActiveField(null)}
                         onBlur={() => setActiveField(null)}
                         helperText="من الكتف حتى خط تحت الصدر"
                       />
@@ -1049,7 +1149,7 @@ export default function StudioClientWrapper({
                         label="طول الذيل الخلفي (Train)"
                         value={trainLength}
                         onChange={setTrainLength}
-                        onFocus={() => setActiveField("trainLength" as any)}
+                        onFocus={() => setActiveField(null)}
                         onBlur={() => setActiveField(null)}
                         helperText="امتداد الذيل الإضافي"
                       />
@@ -1193,8 +1293,8 @@ export default function StudioClientWrapper({
                       garmentType === "fitted-dress" ||
                       garmentType === "mermaid-dress" ||
                       garmentType === "empire-dress") && (
-                      <div className="p-4 rounded-2xl bg-white border border-stone-200 space-y-2">
-                        <label className="text-xs font-bold text-stone-800 block">
+                      <div className="p-4 rounded-2xl bg-white border border-stone-200 space-y-2.5">
+                        <label className="text-xs font-bold text-stone-900 block">
                           شكل وهندسة الياقة (Neckline Style):
                         </label>
                         <div className="grid grid-cols-3 gap-1.5">
@@ -1211,9 +1311,9 @@ export default function StudioClientWrapper({
                               type="button"
                               onClick={() => setNecklineVariant(neck.id as NecklineVariant)}
                               className={cn(
-                                "py-2 px-1 text-xs font-bold rounded-xl border transition-all select-none text-center",
+                                "py-2 px-1 text-xs font-bold rounded-xl border transition-all select-none text-center cursor-pointer",
                                 necklineVariant === neck.id
-                                  ? "bg-teal-700 text-white border-teal-700 shadow-sm"
+                                  ? "bg-teal-800 text-white border-teal-800 shadow-sm"
                                   : "bg-stone-50 text-stone-700 border-stone-200 hover:bg-stone-100"
                               )}
                             >
@@ -1226,8 +1326,8 @@ export default function StudioClientWrapper({
 
                     {/* Sleeve Variant Selector */}
                     {garmentType === "basic-sleeve" && (
-                      <div className="p-4 rounded-2xl bg-white border border-stone-200 space-y-2">
-                        <label className="text-xs font-bold text-stone-800 block">
+                      <div className="p-4 rounded-2xl bg-white border border-stone-200 space-y-2.5">
+                        <label className="text-xs font-bold text-stone-900 block">
                           نوع وقصة الكم (Sleeve Pattern Variant):
                         </label>
                         <div className="grid grid-cols-2 gap-1.5">
@@ -1243,9 +1343,9 @@ export default function StudioClientWrapper({
                               type="button"
                               onClick={() => setSleeveVariant(slv.id as SleeveVariant)}
                               className={cn(
-                                "py-2.5 px-2 text-xs font-bold rounded-xl border transition-all select-none text-center",
+                                "py-2.5 px-2 text-xs font-bold rounded-xl border transition-all select-none text-center cursor-pointer",
                                 sleeveVariant === slv.id
-                                  ? "bg-teal-700 text-white border-teal-700 shadow-sm"
+                                  ? "bg-teal-800 text-white border-teal-800 shadow-sm"
                                   : "bg-stone-50 text-stone-700 border-stone-200 hover:bg-stone-100"
                               )}
                             >
@@ -1258,8 +1358,8 @@ export default function StudioClientWrapper({
 
                     {/* Basic Skirt Cut Style Selector */}
                     {garmentType === "basic-skirt" && (
-                      <div className="p-4 rounded-2xl bg-white border border-stone-200 space-y-2">
-                        <label className="text-xs font-bold text-stone-800 block">
+                      <div className="p-4 rounded-2xl bg-white border border-stone-200 space-y-2.5">
+                        <label className="text-xs font-bold text-stone-900 block">
                           قصة واتساع التنورة (Silhouette Flare):
                         </label>
                         <div className="grid grid-cols-3 gap-1.5">
@@ -1273,9 +1373,9 @@ export default function StudioClientWrapper({
                               type="button"
                               onClick={() => setFlareAngle(s.angle)}
                               className={cn(
-                                "py-2.5 px-1 text-xs font-bold rounded-xl border transition-all select-none text-center",
+                                "py-2.5 px-1 text-xs font-bold rounded-xl border transition-all select-none text-center cursor-pointer",
                                 flareAngle === s.angle
-                                  ? "bg-teal-700 text-white border-teal-700 shadow-sm"
+                                  ? "bg-teal-800 text-white border-teal-800 shadow-sm"
                                   : "bg-stone-50 text-stone-700 border-stone-200 hover:bg-stone-100"
                               )}
                             >
@@ -1288,8 +1388,8 @@ export default function StudioClientWrapper({
 
                     {/* Circle Skirt Type Selector */}
                     {garmentType === "circle-skirt" && (
-                      <div className="p-4 rounded-2xl bg-white border border-stone-200 space-y-2">
-                        <label className="text-xs font-bold text-stone-800 block">
+                      <div className="p-4 rounded-2xl bg-white border border-stone-200 space-y-2.5">
+                        <label className="text-xs font-bold text-stone-900 block">
                           درجة دوران كلوش التنورة الدائرية:
                         </label>
                         <div className="grid grid-cols-3 gap-1.5">
@@ -1303,9 +1403,9 @@ export default function StudioClientWrapper({
                               type="button"
                               onClick={() => setCircleType(c.id as CircleSkirtType)}
                               className={cn(
-                                "py-2.5 px-1 text-xs font-bold rounded-xl border transition-all select-none text-center",
+                                "py-2.5 px-1 text-xs font-bold rounded-xl border transition-all select-none text-center cursor-pointer",
                                 circleType === c.id
-                                  ? "bg-teal-700 text-white border-teal-700 shadow-sm"
+                                  ? "bg-teal-800 text-white border-teal-800 shadow-sm"
                                   : "bg-stone-50 text-stone-700 border-stone-200 hover:bg-stone-100"
                               )}
                             >
@@ -1318,8 +1418,8 @@ export default function StudioClientWrapper({
 
                     {/* Abaya Closure Type Selector */}
                     {garmentType === "abaya-kaftan" && (
-                      <div className="p-4 rounded-2xl bg-white border border-stone-200 space-y-2">
-                        <label className="text-xs font-bold text-stone-800 block">
+                      <div className="p-4 rounded-2xl bg-white border border-stone-200 space-y-2.5">
+                        <label className="text-xs font-bold text-stone-900 block">
                           إغلاق وتصميم العباية:
                         </label>
                         <div className="grid grid-cols-2 gap-1.5">
@@ -1327,9 +1427,9 @@ export default function StudioClientWrapper({
                             type="button"
                             onClick={() => setIsAbayaOpenFront(false)}
                             className={cn(
-                              "py-2.5 px-2 text-xs font-bold rounded-xl border transition-all select-none text-center",
+                              "py-2.5 px-2 text-xs font-bold rounded-xl border transition-all select-none text-center cursor-pointer",
                               !isAbayaOpenFront
-                                ? "bg-teal-700 text-white border-teal-700 shadow-sm"
+                                ? "bg-teal-800 text-white border-teal-800 shadow-sm"
                                 : "bg-stone-50 text-stone-700 border-stone-200 hover:bg-stone-100"
                             )}
                           >
@@ -1339,9 +1439,9 @@ export default function StudioClientWrapper({
                             type="button"
                             onClick={() => setIsAbayaOpenFront(true)}
                             className={cn(
-                              "py-2.5 px-2 text-xs font-bold rounded-xl border transition-all select-none text-center",
+                              "py-2.5 px-2 text-xs font-bold rounded-xl border transition-all select-none text-center cursor-pointer",
                               isAbayaOpenFront
-                                ? "bg-teal-700 text-white border-teal-700 shadow-sm"
+                                ? "bg-teal-800 text-white border-teal-800 shadow-sm"
                                 : "bg-stone-50 text-stone-700 border-stone-200 hover:bg-stone-100"
                             )}
                           >
@@ -1352,8 +1452,8 @@ export default function StudioClientWrapper({
                     )}
 
                     {/* Seam Allowance Chip Selector */}
-                    <div className="p-4 rounded-2xl bg-white border border-stone-200 space-y-2">
-                      <label className="text-xs font-bold text-stone-800 block">
+                    <div className="p-4 rounded-2xl bg-white border border-stone-200 space-y-2.5">
+                      <label className="text-xs font-bold text-stone-900 block">
                         عرض هامش الخياطة (Seam Allowance)
                       </label>
                       <div className="grid grid-cols-3 gap-1.5">
@@ -1367,9 +1467,9 @@ export default function StudioClientWrapper({
                             type="button"
                             onClick={() => setSeamAllowanceMm(chip.value)}
                             className={cn(
-                              "py-2 px-1 text-xs font-bold rounded-xl border transition-all select-none",
+                              "py-2 px-1 text-xs font-bold rounded-xl border transition-all select-none cursor-pointer",
                               seamAllowanceMm === chip.value
-                                ? "bg-teal-700 text-white border-teal-700 shadow-sm"
+                                ? "bg-teal-800 text-white border-teal-800 shadow-sm"
                                 : "bg-stone-50 text-stone-700 border-stone-200 hover:bg-stone-100"
                             )}
                           >
@@ -1380,7 +1480,7 @@ export default function StudioClientWrapper({
                     </div>
 
                     {/* Professional Tailoring Tips */}
-                    <div className="p-4 bg-amber-50 rounded-2xl border border-amber-200 text-xs text-amber-900 leading-relaxed space-y-1.5">
+                    <div className="p-4 bg-amber-50/80 rounded-2xl border border-amber-200 text-xs text-amber-950 leading-relaxed space-y-1.5">
                       <div className="flex items-center gap-1.5 font-bold text-amber-950">
                         <Sparkles className="w-4 h-4 text-amber-600" />
                         <span>نصائح الخياطة الهندسية:</span>
@@ -1406,8 +1506,8 @@ export default function StudioClientWrapper({
                 {activeSidebarTab === "tiling" && (
                   <div className="space-y-4 animate-in fade-in">
                     {/* Piece Filter for Tiling Grid */}
-                    <div className="space-y-1.5 p-3.5 bg-white rounded-2xl border-2 border-stone-200 shadow-sm">
-                      <label className="text-xs font-bold text-stone-800 block">
+                    <div className="space-y-1.5 p-3.5 bg-white rounded-2xl border-2 border-stone-200 shadow-xs">
+                      <label className="text-xs font-bold text-stone-900 block">
                         معاينة ترتيب صفحات القطعة:
                       </label>
                       <select
@@ -1424,8 +1524,8 @@ export default function StudioClientWrapper({
                       </select>
                     </div>
 
-                    <div className="space-y-1.5 p-3.5 bg-white rounded-2xl border-2 border-stone-200 shadow-sm">
-                      <label className="text-xs font-bold text-stone-800 block">
+                    <div className="space-y-1.5 p-3.5 bg-white rounded-2xl border-2 border-stone-200 shadow-xs">
+                      <label className="text-xs font-bold text-stone-900 block">
                         حجم ورق الطباعة (Paper Size):
                       </label>
                       <select
@@ -1440,7 +1540,7 @@ export default function StudioClientWrapper({
                       </select>
                     </div>
 
-                    <div className="p-3.5 bg-teal-900 text-white rounded-2xl text-center space-y-1 shadow-sm">
+                    <div className="p-3.5 bg-teal-900 text-white rounded-2xl text-center space-y-1 shadow-xs">
                       <span className="text-xs text-teal-200 font-bold">
                         {tilingPieceFilter === "all" ? "مخطط جميع القطع:" : "مخطط القطعة المحددة:"}
                       </span>
@@ -1466,9 +1566,9 @@ export default function StudioClientWrapper({
                         return (
                           <div
                             key={idx}
-                            className="aspect-[1/1.4] bg-white border border-stone-300 rounded-lg p-1 flex flex-col items-center justify-center text-[10px] font-bold text-stone-700 shadow-sm hover:border-teal-500 transition-colors"
+                            className="aspect-[1/1.4] bg-white border border-stone-300 rounded-lg p-1 flex flex-col items-center justify-center text-[10px] font-bold text-stone-700 shadow-xs hover:border-teal-600 transition-colors"
                           >
-                            <span className="font-mono text-teal-800">{tileId}</span>
+                            <span className="font-mono text-teal-900 font-black">{tileId}</span>
                             <span className="text-[8px] text-stone-400 font-normal">ص {idx + 1}</span>
                           </div>
                         );
@@ -1489,65 +1589,110 @@ export default function StudioClientWrapper({
                   </div>
                 )}
 
-                {/* ================= TAB 5: Annotations List ================= */}
-                {activeSidebarTab === "annotations" && (
-                  <div className="space-y-3 animate-in fade-in">
+                {/* ================= TAB 5: Tailoring Assembly Guide ================= */}
+                {activeSidebarTab === "sewingGuide" && (
+                  <div className="space-y-4 animate-in fade-in">
                     <div className="flex items-center justify-between">
-                      <h4 className="text-xs font-bold text-stone-800 flex items-center gap-1.5">
-                        <StickyNote className="w-3.5 h-3.5 text-amber-500" />
-                        <span>ملاحظات الخياطة على البترون ({annotations.length})</span>
+                      <h4 className="text-xs font-bold text-stone-900 flex items-center gap-1.5">
+                        <Shirt className="w-4 h-4 text-teal-800" />
+                        <span>ترتيب وخطوات خياطة الموديل ({sewingSteps.length})</span>
                       </h4>
-                      <span className="text-[10px] text-stone-400">انقري زر "ملاحظة" على الـ Canvas</span>
+                      <span className="text-[10px] text-stone-400 font-mono">
+                        {Object.values(completedSteps).filter(Boolean).length} / {sewingSteps.length} تم إنجازها
+                      </span>
                     </div>
 
-                    {annotations.length === 0 ? (
-                      <div className="p-8 text-center bg-stone-50 rounded-2xl border border-dashed border-stone-300 space-y-2">
-                        <StickyNote className="w-8 h-8 text-stone-300 mx-auto" />
-                        <p className="text-xs text-stone-500 font-medium">لا توجد ملاحظات مضافة بعد.</p>
-                        <p className="text-[11px] text-stone-400">
-                          انقري زر <strong>"ملاحظة"</strong> في شريط أدوات الـ Canvas ثم انقري على أي نقطة في البترون لإضافة ملصق توجيهي.
-                        </p>
-                      </div>
-                    ) : (
-                      <div className="space-y-2 max-h-80 overflow-y-auto">
-                        {annotations.map((ann) => (
-                          <div
-                            key={ann.id}
-                            className="p-3 bg-white rounded-2xl border border-stone-200 shadow-sm flex items-start justify-between gap-2"
-                          >
-                            <div className="space-y-1">
-                              <div className="flex items-center gap-1.5">
-                                <span
-                                  className={cn(
-                                    "w-2.5 h-2.5 rounded-full",
-                                    ann.color === "teal"
-                                      ? "bg-teal-600"
-                                      : ann.color === "rose"
-                                      ? "bg-rose-500"
-                                      : ann.color === "stone"
-                                      ? "bg-stone-700"
-                                      : "bg-amber-500"
-                                  )}
-                                />
-                                <span className="text-[10px] font-mono text-stone-400">
-                                  X: {ann.xMm} مم ، Y: {ann.yMm} مم
-                                </span>
-                              </div>
-                              <p className="text-xs font-bold text-stone-800 leading-snug">{ann.text}</p>
-                            </div>
+                    {/* Progress Bar */}
+                    <div className="w-full bg-stone-200 h-1.5 rounded-full overflow-hidden">
+                      <div
+                        className="bg-teal-700 h-full transition-all duration-300"
+                        style={{
+                          width: `${(Object.values(completedSteps).filter(Boolean).length / (sewingSteps.length || 1)) * 100}%`,
+                        }}
+                      />
+                    </div>
 
-                            <button
-                              type="button"
-                              onClick={() => handleDeleteAnnotation(ann.id)}
-                              className="p-1 text-stone-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 transition-colors"
-                              title="حذف الملاحظة"
-                            >
-                              <X className="w-3.5 h-3.5" />
-                            </button>
+                    {/* Step Checklist */}
+                    <div className="space-y-2 max-h-72 overflow-y-auto">
+                      {sewingSteps.map((step, idx) => {
+                        const isDone = !!completedSteps[step.key];
+                        return (
+                          <div
+                            key={step.key}
+                            onClick={() => toggleStep(step.key)}
+                            className={cn(
+                              "p-3 rounded-2xl border-2 transition-all cursor-pointer flex items-start gap-2.5 select-none",
+                              isDone
+                                ? "bg-emerald-50/70 border-emerald-300 text-stone-500"
+                                : "bg-white border-stone-200 hover:border-teal-300"
+                            )}
+                          >
+                            <span className="mt-0.5 shrink-0">
+                              {isDone ? (
+                                <CheckSquare className="w-4 h-4 text-emerald-600" />
+                              ) : (
+                                <Square className="w-4 h-4 text-stone-400" />
+                              )}
+                            </span>
+
+                            <div className="space-y-0.5">
+                              <span
+                                className={cn(
+                                  "text-[10px] font-mono font-bold px-1.5 py-0.2 rounded-md",
+                                  isDone ? "bg-emerald-100 text-emerald-800" : "bg-stone-100 text-stone-700"
+                                )}
+                              >
+                                خطوة {idx + 1}
+                              </span>
+                              <p
+                                className={cn(
+                                  "text-xs font-bold leading-relaxed",
+                                  isDone ? "line-through text-stone-400" : "text-stone-900"
+                                )}
+                              >
+                                {step.title}
+                              </p>
+                            </div>
                           </div>
-                        ))}
+                        );
+                      })}
+                    </div>
+
+                    {/* Annotations Mini Section */}
+                    <div className="pt-3 border-t border-stone-200 space-y-2">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold text-stone-800 flex items-center gap-1">
+                          <StickyNote className="w-3.5 h-3.5 text-amber-500" />
+                          <span>الملاحظات المثبتة ({annotations.length})</span>
+                        </span>
+                        <span className="text-[10px] text-stone-400">انقري زر "نص" في الكانفاس</span>
                       </div>
-                    )}
+
+                      {annotations.length === 0 ? (
+                        <p className="text-[11px] text-stone-400 bg-stone-50 p-2.5 rounded-xl text-center">
+                          لا توجد ملاحظات مضافة على البترون بعد.
+                        </p>
+                      ) : (
+                        <div className="space-y-1.5 max-h-36 overflow-y-auto">
+                          {annotations.map((ann) => (
+                            <div
+                              key={ann.id}
+                              className="p-2 bg-stone-50 rounded-xl border border-stone-200 flex items-center justify-between gap-2"
+                            >
+                              <p className="text-xs font-bold text-stone-800 truncate">{ann.text}</p>
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteAnnotation(ann.id)}
+                                className="p-1 text-stone-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 cursor-pointer"
+                                title="حذف"
+                              >
+                                <X className="w-3 h-3" />
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
                   </div>
                 )}
               </div>

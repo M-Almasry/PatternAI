@@ -48,30 +48,42 @@ export function MeasurementStepper({
   return (
     <div
       className={cn(
-        "p-3 rounded-2xl border transition-all duration-200 text-right",
+        "p-3 rounded-2xl border-2 transition-all duration-200 text-right select-none",
         highlighted
-          ? "bg-teal-50/80 border-teal-400 ring-2 ring-teal-200/60 shadow-sm"
+          ? "bg-teal-50/90 border-teal-700 ring-2 ring-teal-500/25 shadow-sm"
           : "bg-white border-stone-200 hover:border-stone-300"
       )}
     >
-      <div className="flex items-center justify-between gap-2 mb-1.5">
-        <label className="text-xs font-bold text-stone-800 flex items-center gap-1.5">
-          {highlighted && <span className="w-2 h-2 rounded-full bg-teal-600 animate-pulse" />}
+      {/* Label Row */}
+      <div className="flex items-center justify-between gap-2 mb-2">
+        <label className="text-xs font-bold text-stone-900 flex items-center gap-1.5 cursor-pointer">
+          {highlighted && <span className="w-2.5 h-2.5 rounded-full bg-teal-700 animate-pulse" />}
           <span>{label}</span>
         </label>
-        {helperText && <span className="text-[10px] text-stone-400 font-normal">{helperText}</span>}
+        {helperText && <span className="text-[11px] text-stone-400 font-normal">{helperText}</span>}
       </div>
 
+      {/* Stepper Controls */}
       <div className="flex items-center gap-1.5">
-        {/* Decrement Button */}
+        {/* Fast -1.0 */}
+        <button
+          type="button"
+          onClick={() => handleIncrement(-1.0)}
+          className="h-10 px-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 active:scale-95 font-mono text-xs font-bold transition-all shrink-0 cursor-pointer"
+          title="إنقاص 1.0 سم"
+        >
+          -1
+        </button>
+
+        {/* Step -0.5 */}
         <button
           type="button"
           onClick={() => handleIncrement(-step)}
-          className="w-9 h-9 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 active:scale-95 flex items-center justify-center transition-all shrink-0 select-none"
+          className="w-10 h-10 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-800 active:scale-95 flex items-center justify-center transition-all shrink-0 cursor-pointer"
           title={`إنقاص ${step} ${unit}`}
           aria-label={`إنقاص ${label}`}
         >
-          <Minus className="w-4 h-4" />
+          <Minus className="w-4 h-4 stroke-[2.5]" />
         </button>
 
         {/* Numeric Input */}
@@ -85,43 +97,33 @@ export function MeasurementStepper({
             onChange={handleInputChange}
             onFocus={onFocus}
             onBlur={onBlur}
-            className="w-full text-center font-mono font-bold text-base text-stone-900 bg-stone-50 border border-stone-200 rounded-xl py-1.5 px-6 focus:bg-white focus:ring-2 focus:ring-teal-600 focus:border-teal-600 transition-all outline-none tabular-nums"
+            className="w-full text-center font-mono font-black text-base text-stone-900 bg-stone-50 border border-stone-300 rounded-xl py-2 px-6 focus:bg-white focus:ring-2 focus:ring-teal-700 focus:border-teal-700 transition-all outline-none tabular-nums"
           />
-          <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[11px] font-bold text-stone-400 select-none pointer-events-none">
+          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-stone-400 select-none pointer-events-none">
             {unit}
           </span>
         </div>
 
-        {/* Increment Button */}
+        {/* Step +0.5 */}
         <button
           type="button"
           onClick={() => handleIncrement(step)}
-          className="w-9 h-9 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 active:scale-95 flex items-center justify-center transition-all shrink-0 select-none"
+          className="w-10 h-10 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-800 active:scale-95 flex items-center justify-center transition-all shrink-0 cursor-pointer"
           title={`زيادة ${step} ${unit}`}
           aria-label={`زيادة ${label}`}
         >
-          <Plus className="w-4 h-4" />
+          <Plus className="w-4 h-4 stroke-[2.5]" />
         </button>
 
-        {/* Fast ±1.0 Quick Step */}
-        <div className="flex items-center gap-1 border-r border-stone-200 pr-1.5 mr-0.5">
-          <button
-            type="button"
-            onClick={() => handleIncrement(-1.0)}
-            className="px-1.5 py-1 text-[10px] font-mono font-bold rounded-lg bg-stone-100 text-stone-600 hover:bg-stone-200 active:scale-95"
-            title="إنقاص 1.0 سم"
-          >
-            -1
-          </button>
-          <button
-            type="button"
-            onClick={() => handleIncrement(1.0)}
-            className="px-1.5 py-1 text-[10px] font-mono font-bold rounded-lg bg-stone-100 text-stone-600 hover:bg-stone-200 active:scale-95"
-            title="زيادة 1.0 سم"
-          >
-            +1
-          </button>
-        </div>
+        {/* Fast +1.0 */}
+        <button
+          type="button"
+          onClick={() => handleIncrement(1.0)}
+          className="h-10 px-2 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 active:scale-95 font-mono text-xs font-bold transition-all shrink-0 cursor-pointer"
+          title="زيادة 1.0 سم"
+        >
+          +1
+        </button>
       </div>
     </div>
   );
