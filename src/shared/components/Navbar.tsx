@@ -3,7 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Scissors, Users, Sparkles, Home } from "lucide-react";
+import { Scissors, Users, Sparkles, Home, FolderKanban } from "lucide-react";
 import { cn } from "../utils/cn";
 
 export function Navbar() {
@@ -30,9 +30,15 @@ export function Navbar() {
     },
     {
       href: "/vision",
-      label: "تحليل صورة بالـ AI",
+      label: "تحليل بالـ AI",
       icon: Sparkles,
-      badge: "Gemini",
+      badge: "Vision",
+    },
+    {
+      href: "/projects",
+      label: "سجل المشاريع",
+      icon: FolderKanban,
+      badge: null,
     },
   ];
 
@@ -54,7 +60,7 @@ export function Navbar() {
           {/* Center Navigation Links (Desktop) */}
           <nav
             aria-label="القائمة الرئيسية"
-            className="hidden md:flex items-center gap-1.5 bg-stone-100/90 p-1.5 rounded-2xl border border-stone-200"
+            className="hidden md:flex items-center gap-1 bg-stone-100/90 p-1.5 rounded-2xl border border-stone-200"
           >
             {navItems.map((item) => {
               const Icon = item.icon;
@@ -69,7 +75,7 @@ export function Navbar() {
                   href={item.href}
                   aria-current={isActive ? "page" : undefined}
                   className={cn(
-                    "flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold transition-all min-h-[44px] cursor-pointer",
+                    "flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-sm font-bold transition-all min-h-[44px] cursor-pointer",
                     isActive
                       ? "bg-white text-teal-900 shadow-sm border border-stone-200/80 font-black"
                       : "text-stone-600 hover:text-stone-900 hover:bg-stone-200/60 active:scale-95"
@@ -125,7 +131,7 @@ export function Navbar() {
               key={item.href}
               href={item.href}
               className={cn(
-                "flex flex-col items-center gap-1 py-1.5 px-3 rounded-xl text-xs font-bold transition-all min-h-[44px] cursor-pointer",
+                "flex flex-col items-center gap-1 py-1.5 px-2.5 rounded-xl text-[11px] font-bold transition-all min-h-[44px] cursor-pointer",
                 isActive ? "text-teal-900 bg-white shadow-sm font-black" : "text-stone-600 hover:text-stone-900"
               )}
             >

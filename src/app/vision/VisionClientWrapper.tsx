@@ -20,8 +20,11 @@ export default function VisionClientWrapper() {
   const [analysisResult, setAnalysisResult] = useState<AiAnalysisResult | null>(null);
   const { error, success } = useToast();
 
-  const handleImageSelected = async (base64: string, preview: string) => {
-    setPreviewUrl(preview);
+  const handleAnalyzeMulti = async (
+    images: Array<{ base64: string; mimeType: string; role: string }>
+  ) => {
+    if (images.length === 0 || !images[0]) return;
+    setPreviewUrl(images[0].base64);
     setIsAnalyzing(true);
 
     try {
@@ -29,18 +32,18 @@ export default function VisionClientWrapper() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          imageBase64: base64,
+          images,
           model: selectedModel,
         }),
       });
 
       const json = await res.json();
       if (!res.ok || !json.success) {
-        throw new Error(json.error || "فشل تحليل الصورة بالذكاء الاصطناعي");
+        throw new Error(json.error || "فشل تحليل الصور بالذكاء الاصطناعي");
       }
 
       setAnalysisResult(json.data);
-      success(`تم تحليل الموديل بنجاح بواسطة ${json.data.modelUsed}!`);
+      success(`تم تحليل ${images.length} صورة بنجاح بواسطة ${json.data.modelUsed}!`);
     } catch (e) {
       console.error(e);
       error(e instanceof Error ? e.message : "حدث خطأ أثناء الاتصال بنموذج Gemini");
@@ -117,10 +120,10 @@ export default function VisionClientWrapper() {
         <div className="flex items-center gap-3">
           <div>
             <h1 className="text-2xl font-black text-stone-900">
-              تحليل صورة الموديل بالذكاء الاصطناعي
+              تحليل صور الموديل بالذكاء الاصطناعي
             </h1>
             <p className="text-xs text-stone-500">
-              تحويل صورة أي تصميم إلى وصف هندسي منظم وخيارات تفصيل قابلة للتعديل
+              ارفعي حتى 3 صور (الأمام، الظهر، تفاصيل القماش) لاستخراج البترون وتفاصيل الخياطة
             </p>
           </div>
           <div className="w-12 h-12 rounded-2xl bg-teal-100 text-teal-800 flex items-center justify-center font-bold">
@@ -132,7 +135,7 @@ export default function VisionClientWrapper() {
       {/* Main Flow: Upload or Review */}
       {!analysisResult ? (
         <VisualDropzone
-          onImageSelected={handleImageSelected}
+          onAnalyzeMulti={handleAnalyzeMulti}
           isLoading={isAnalyzing}
         />
       ) : (

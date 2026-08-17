@@ -6,7 +6,6 @@ import { prisma } from "@/shared/lib/prisma";
 
 // Map of model aliases to environment variables and exact requested Gemini models
 const MODEL_MAP: Record<string, { envKey: string; defaultName: string }> = {
-  // 1. Simple (Everyday Fast Extraction) -> Gemini 3.5 Flash Lite
   simple: {
     envKey: "GEMINI_SIMPLE_MODEL",
     defaultName: "gemini-3.5-flash-lite",
@@ -15,8 +14,6 @@ const MODEL_MAP: Record<string, { envKey: string; defaultName: string }> = {
     envKey: "GEMINI_SIMPLE_MODEL",
     defaultName: "gemini-3.5-flash-lite",
   },
-
-  // 2. Complex (Deep Tailoring & Haute-Couture Architecture) -> Gemini 3.7 Flash
   complex: {
     envKey: "GEMINI_COMPLEX_MODEL",
     defaultName: "gemini-3.7-flash",
@@ -25,8 +22,6 @@ const MODEL_MAP: Record<string, { envKey: string; defaultName: string }> = {
     envKey: "GEMINI_COMPLEX_MODEL",
     defaultName: "gemini-3.7-flash",
   },
-
-  // 3. Ultra-Lite (Super fast / lightweight) -> Gemini 3.1 Flash Lite
   lite: {
     envKey: "GEMINI_LITE_MODEL",
     defaultName: "gemini-3.1-flash-lite",
@@ -45,8 +40,13 @@ export function getResolvedModelName(modelKey = "simple"): string {
   const fallback = { envKey: "GEMINI_SIMPLE_MODEL", defaultName: "gemini-3.5-flash-lite" };
   const mapped = MODEL_MAP[modelKey] ?? fallback;
   const raw = (process.env[mapped.envKey] || mapped.defaultName) as string;
-  // Clean "models/" prefix if present
   return raw.startsWith("models/") ? raw.substring(7) : raw;
+}
+
+export interface GarmentImageInput {
+  base64: string;
+  mimeType?: string;
+  role?: "front" | "back" | "detail" | string;
 }
 
 export interface AnalyzeGarmentOptions {
@@ -62,21 +62,28 @@ export interface AnalyzeGarmentOptions {
   userInstructions?: string;
 }
 
-export async function analyzeGarmentImage(
-  imageBase64: string,
-  mimeType = "image/jpeg",
+export async function analyzeGarmentImages(
+  images: GarmentImageInput[] | string,
   options: AnalyzeGarmentOptions = {}
 ): Promise<AiAnalysisResult> {
   const apiKey = process.env.GEMINI_API_KEY;
-  const rawBase64 = imageBase64.includes(",") ? imageBase64.split(",")[1] || "" : imageBase64;
   const targetModel = getResolvedModelName(options.model || "simple");
 
-  console.log(`🤖 [PatternAI-Gemini] Calling Model: "${targetModel}"`);
+  console.log(`🤖 [PatternAI-Gemini] Calling Vision Model: "${targetModel}"`);
 
   if (!apiKey || apiKey.trim() === "") {
     throw new Error(
       "مفتاح GEMINI_API_KEY غير موجود في ملف .env. يرجى إضافة المفتاح لتفعيل الذكاء الاصطناعي الحي."
     );
+  }
+
+  // Normalize images to array of inline data
+  const normalizedImages: GarmentImageInput[] = Array.isArray(images)
+    ? images
+    : [{ base64: images, mimeType: "image/jpeg", role: "front" }];
+
+  if (normalizedImages.length === 0) {
+    throw new Error("يرجى تزويد صورة واحدة على الأقل لتحليل الموديل.");
   }
 
   try {
@@ -95,21 +102,29 @@ export async function analyzeGarmentImage(
       systemInstruction: systemPrompt,
     });
 
-    const result = await model.generateContent([
-      {
+    // Construct multi-modal parts
+    const contentParts = normalizedImages.map((img) => {
+      const rawBase64 = img.base64.includes(",") ? img.base64.split(",")[1] || "" : img.base64;
+      return {
         inlineData: {
           data: rawBase64,
-          mimeType,
+          mimeType: img.mimeType || "image/jpeg",
         },
-      },
-      {
-        text: "Analyze this garment image and extract the precise tailoring pattern features, silhouettes, ease allowances, and Arabic tailor notes according to the schema.",
-      },
-    ]);
+      };
+    });
 
+    const userPrompt = `Analyze the provided ${normalizedImages.length} garment image(s) (including front, back, and fabric details where available) and extract the exact tailoring pattern features, silhouette geometry, ease allowances, and Arabic tailor notes according to the JSON schema.`;
+
+    const result = await model.generateContent([...contentParts, { text: userPrompt }]);
     const responseText = result.response.text();
     const parsedJson = JSON.parse(responseText);
     const validatedFeatures: ExtractedGarmentFeatures = extractedGarmentFeaturesSchema.parse(parsedJson);
+
+    // Primary image for thumbnail storage
+    const primaryImg = normalizedImages[0]?.base64 || "";
+    const storedThumb = primaryImg.startsWith("data:")
+      ? primaryImg.substring(0, 300) + "...[multi-view]"
+      : primaryImg;
 
     // Save design analysis record into Prisma SQLite database
     let savedDesignId: string | undefined = undefined;
@@ -118,9 +133,14 @@ export async function analyzeGarmentImage(
         data: {
           clientId: options.clientId || null,
           name: `موديل ${validatedFeatures.garmentCategory === "dress" ? "فستان" : validatedFeatures.garmentCategory === "skirt" ? "تنورة" : "بلوزة"} - ${new Date().toLocaleDateString("ar-SA")}`,
-          sourceImageUrl: imageBase64.startsWith("data:") ? imageBase64.substring(0, 200) + "...[base64]" : imageBase64,
+          sourceImageUrl: storedThumb,
           aiAnalysisJson: responseText,
-          patternDesignName: validatedFeatures.garmentCategory === "dress" ? "a-line-dress" : validatedFeatures.garmentCategory === "bodice_top" ? "bodice-block" : "basic-skirt",
+          patternDesignName:
+            validatedFeatures.garmentCategory === "dress"
+              ? "a-line-dress"
+              : validatedFeatures.garmentCategory === "bodice_top"
+              ? "bodice-block"
+              : "basic-skirt",
           status: "reviewed",
         },
       });
@@ -133,6 +153,7 @@ export async function analyzeGarmentImage(
     return {
       features: validatedFeatures,
       rawJson: responseText,
+      sourceImageUrl: normalizedImages[0]?.base64,
       modelUsed: targetModel,
       isMockDemo: false,
       designId: savedDesignId,
@@ -146,3 +167,10 @@ export async function analyzeGarmentImage(
     );
   }
 }
+
+// Backward compatibility alias
+export const analyzeGarmentImage = (
+  imageBase64: string,
+  mimeType = "image/jpeg",
+  options: AnalyzeGarmentOptions = {}
+) => analyzeGarmentImages([{ base64: imageBase64, mimeType }], options);
