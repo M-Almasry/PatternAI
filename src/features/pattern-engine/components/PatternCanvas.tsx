@@ -9,7 +9,6 @@ import {
   Maximize2,
   Minimize2,
   Ruler,
-  Hand,
   Crosshair,
   HelpCircle,
 } from "lucide-react";
@@ -32,7 +31,7 @@ export function PatternCanvas({
   onToggleFullscreen,
 }: PatternCanvasProps) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const [scale, setScale] = useState(0.85);
+  const [scale, setScale] = useState(0.35); // Clean default initial preview scale
   const [position, setPosition] = useState({ x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState(false);
   const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
@@ -43,18 +42,33 @@ export function PatternCanvas({
 
   const svgContent = renderPatternSvg(draft, visibility);
 
-  // Reset view to center & fit pattern
+  // Compute exact fit-to-screen scale based on container dimensions
   const handleFitToScreen = useCallback(() => {
     if (!containerRef.current) return;
     const { clientWidth, clientHeight } = containerRef.current;
-    const padding = 100;
-    const scaleX = (clientWidth - padding) / draft.totalWidthMm;
-    const scaleY = (clientHeight - padding) / draft.totalHeightMm;
-    const optimalScale = Math.min(Math.max(Math.min(scaleX, scaleY), 0.15), 1.5);
+    if (clientWidth === 0 || clientHeight === 0) return;
+
+    const paddingX = 80;
+    const paddingY = 80;
+    const scaleX = (clientWidth - paddingX) / (draft.totalWidthMm || 1000);
+    const scaleY = (clientHeight - paddingY) / (draft.totalHeightMm || 1000);
+    
+    // Fit comfortably with max 0.85 and min 0.1
+    const optimalScale = Math.min(Math.max(Math.min(scaleX, scaleY), 0.1), 0.85);
 
     setScale(optimalScale);
     setPosition({ x: 0, y: 0 });
   }, [draft.totalWidthMm, draft.totalHeightMm]);
+
+  // Automatically fit and center whenever the pattern draft changes or on mount
+  useEffect(() => {
+    // Initial auto-fit timeout to allow layout to settle
+    const timer = setTimeout(() => {
+      handleFitToScreen();
+    }, 50);
+
+    return () => clearTimeout(timer);
+  }, [draft.id, draft.garmentType, draft.totalWidthMm, draft.totalHeightMm, handleFitToScreen]);
 
   // Actual 1:1 Scale
   const handleActualScale = () => {
@@ -63,7 +77,7 @@ export function PatternCanvas({
   };
 
   const handleZoomIn = () => setScale((prev) => Math.min(prev * 1.2, 5.0));
-  const handleZoomOut = () => setScale((prev) => Math.max(prev / 1.2, 0.15));
+  const handleZoomOut = () => setScale((prev) => Math.max(prev / 1.2, 0.08));
 
   // Key listeners (Space for Hand tool, ESC for fullscreen, +, -, 0, 1, ?)
   useEffect(() => {
@@ -139,7 +153,7 @@ export function PatternCanvas({
     if (e.ctrlKey || e.metaKey) {
       // Pinch to Zoom centered at mouse position
       const zoomFactor = e.deltaY < 0 ? 1.08 : 0.92;
-      const newScale = Math.min(Math.max(scale * zoomFactor, 0.15), 5.0);
+      const newScale = Math.min(Math.max(scale * zoomFactor, 0.08), 5.0);
 
       if (containerRef.current) {
         const rect = containerRef.current.getBoundingClientRect();
@@ -172,28 +186,28 @@ export function PatternCanvas({
         return "bg-stone-950 border-stone-800 text-stone-200";
       case "atelier":
       default:
-        return "bg-[#fbf9f6] border-stone-300 text-stone-900";
+        return "bg-[#f8f6f0] border-stone-300 text-stone-900";
     }
   };
 
   return (
     <div
       className={cn(
-        "relative w-full overflow-hidden border-2 shadow-2xl flex flex-col select-none transition-all duration-300",
+        "relative w-full overflow-hidden border-2 shadow-xl flex flex-col select-none transition-all duration-300",
         getThemeClass(),
         isFullscreen
           ? "fixed inset-0 z-50 rounded-none h-screen w-screen"
-          : "h-[620px] rounded-3xl"
+          : "h-[640px] rounded-3xl"
       )}
     >
       {/* Top Floating Control Bar */}
       <div className="absolute top-4 right-4 z-30 flex flex-wrap items-center gap-2">
         {/* Zoom & Fit Actions */}
-        <div className="flex items-center gap-1.5 bg-stone-900/95 backdrop-blur-md p-1.5 rounded-2xl border border-stone-700/80 shadow-2xl">
+        <div className="flex items-center gap-1 bg-stone-900/95 backdrop-blur-md p-1.5 rounded-2xl border border-stone-700/80 shadow-2xl">
           <button
             type="button"
             onClick={handleZoomIn}
-            className="p-2 text-stone-200 hover:text-white hover:bg-stone-800 rounded-xl transition-all min-h-[40px] min-w-[40px] flex items-center justify-center"
+            className="p-2 text-stone-200 hover:text-white hover:bg-stone-800 rounded-xl transition-all min-h-[38px] min-w-[38px] flex items-center justify-center cursor-pointer"
             title="تكبير (+)"
           >
             <ZoomIn className="w-4 h-4" />
@@ -202,18 +216,18 @@ export function PatternCanvas({
           <button
             type="button"
             onClick={handleZoomOut}
-            className="p-2 text-stone-200 hover:text-white hover:bg-stone-800 rounded-xl transition-all min-h-[40px] min-w-[40px] flex items-center justify-center"
+            className="p-2 text-stone-200 hover:text-white hover:bg-stone-800 rounded-xl transition-all min-h-[38px] min-w-[38px] flex items-center justify-center cursor-pointer"
             title="تصغير (-)"
           >
             <ZoomOut className="w-4 h-4" />
           </button>
 
-          <div className="w-[1px] h-5 bg-stone-700 mx-0.5" />
+          <div className="w-[1px] h-4 bg-stone-700 mx-0.5" />
 
           <button
             type="button"
             onClick={handleFitToScreen}
-            className="px-2.5 py-1.5 text-xs font-bold text-teal-400 hover:text-teal-300 hover:bg-stone-800 rounded-xl transition-all min-h-[40px] flex items-center gap-1.5"
+            className="px-2.5 py-1.5 text-xs font-bold text-teal-400 hover:text-teal-300 hover:bg-stone-800 rounded-xl transition-all min-h-[38px] flex items-center gap-1.5 cursor-pointer"
             title="ملاءمة الشاشة بالكامل (0)"
           >
             <Crosshair className="w-3.5 h-3.5" />
@@ -223,18 +237,18 @@ export function PatternCanvas({
           <button
             type="button"
             onClick={handleActualScale}
-            className="px-2.5 py-1.5 text-xs font-mono font-bold text-amber-400 hover:text-amber-300 hover:bg-stone-800 rounded-xl transition-all min-h-[40px] flex items-center gap-1"
+            className="px-2.5 py-1.5 text-xs font-mono font-bold text-amber-400 hover:text-amber-300 hover:bg-stone-800 rounded-xl transition-all min-h-[38px] flex items-center gap-1 cursor-pointer"
             title="مقياس 100% حقيقي (1)"
           >
             <span>{Math.round(scale * 100)}%</span>
           </button>
 
-          <div className="w-[1px] h-5 bg-stone-700 mx-0.5" />
+          <div className="w-[1px] h-4 bg-stone-700 mx-0.5" />
 
           <button
             type="button"
             onClick={onToggleFullscreen}
-            className="p-2 text-stone-200 hover:text-white hover:bg-stone-800 rounded-xl transition-all min-h-[40px] min-w-[40px] flex items-center justify-center text-teal-400"
+            className="p-2 text-stone-200 hover:text-white hover:bg-stone-800 rounded-xl transition-all min-h-[38px] min-w-[38px] flex items-center justify-center text-teal-400 cursor-pointer"
             title={isFullscreen ? "تصغير الشاشة (F)" : "ملء الشاشة بالكامل (F)"}
           >
             {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
@@ -243,7 +257,7 @@ export function PatternCanvas({
           <button
             type="button"
             onClick={() => setIsShortcutsOpen(true)}
-            className="p-2 text-stone-400 hover:text-stone-200 hover:bg-stone-800 rounded-xl transition-all min-h-[40px] min-w-[40px] flex items-center justify-center"
+            className="p-2 text-stone-400 hover:text-stone-200 hover:bg-stone-800 rounded-xl transition-all min-h-[38px] min-w-[38px] flex items-center justify-center cursor-pointer"
             title="اختصارات التحكم (?)"
           >
             <HelpCircle className="w-4 h-4" />
@@ -254,16 +268,10 @@ export function PatternCanvas({
         <CanvasThemeSelector theme={theme} onChange={setTheme} />
       </div>
 
-      {/* Floating Trackpad Navigation Guide (Top Left) */}
-      <div className="absolute top-4 left-4 z-30 hidden sm:flex items-center gap-2 bg-stone-900/90 backdrop-blur-md px-3.5 py-2 rounded-2xl border border-stone-700/80 text-stone-300 text-xs shadow-lg">
-        <Hand className="w-4 h-4 text-amber-400" />
-        <span>إصبعين على التتش باد للتحريك • قرص للتكبير • مسطرة Space للسحب</span>
-      </div>
-
       {/* Live Real-World Coordinates & Dimension HUD (Bottom Left) */}
-      <div className="absolute bottom-4 left-4 z-30 flex items-center gap-3 bg-stone-900/95 backdrop-blur-md px-4 py-2 rounded-2xl border border-stone-700 text-stone-300 text-xs font-mono shadow-xl">
+      <div className="absolute bottom-4 left-4 z-30 flex items-center gap-3 bg-stone-900/90 backdrop-blur-md px-3.5 py-1.5 rounded-2xl border border-stone-700 text-stone-300 text-xs font-mono shadow-xl">
         <div className="flex items-center gap-1.5 text-teal-400 font-bold">
-          <Ruler className="w-4 h-4" />
+          <Ruler className="w-3.5 h-3.5" />
           <span>الأبعاد: {draft.totalWidthMm} × {draft.totalHeightMm} مم</span>
         </div>
 
@@ -300,7 +308,7 @@ export function PatternCanvas({
           style={{
             transform: `translate(${position.x}px, ${position.y}px) scale(${scale})`,
             transformOrigin: "center center",
-            transition: isDragging ? "none" : "transform 0.05s ease-out",
+            transition: isDragging ? "none" : "transform 0.08s ease-out",
           }}
           dangerouslySetInnerHTML={{ __html: svgContent }}
           className={cn(
