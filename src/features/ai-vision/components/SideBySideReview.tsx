@@ -23,6 +23,11 @@ const NECKLINE_OPTIONS = [
   { value: "high_collar", label: "ياقة عالية / كول (High Collar)" },
   { value: "shirt_collar", label: "ياقة قميص كلاسيكية (Shirt Collar)" },
   { value: "off_shoulder", label: "ياقة عارية الكتفين (Off-Shoulder)" },
+  { value: "straight", label: "ياقة مستقيمة أفقية (Straight / Bandeau)" },
+  { value: "strapless", label: "بدون حمالات (Strapless)" },
+  { value: "cowl", label: "ياقة درابيه متهدلة (Cowl Neck)" },
+  { value: "halter", label: "ياقة حول الرقبة (Halter Neck)" },
+  { value: "scoop", label: "ياقة دائرية عميقة (Scoop Neck)" },
 ];
 
 const SLEEVE_OPTIONS = [
@@ -32,6 +37,8 @@ const SLEEVE_OPTIONS = [
   { value: "elbow", label: "كم حتى الكوع (Elbow Length)" },
   { value: "three_quarter", label: "كم ثلاثة أرباع (3/4 Sleeve)" },
   { value: "long", label: "كم طويل كامل (Full Long)" },
+  { value: "flutter", label: "كم كشكش مموج (Flutter Sleeve)" },
+  { value: "bishop", label: "كم منفوخ بأسورة (Bishop Sleeve)" },
 ];
 
 const SILHOUETTE_OPTIONS = [
@@ -40,6 +47,8 @@ const SILHOUETTE_OPTIONS = [
   { value: "straight", label: "قصة مستقيمة كلاسيكية (Straight)" },
   { value: "flared", label: "قصة كلوش واسعة جداً (Flared)" },
   { value: "oversized", label: "قصة فضفاضة واسعة (Oversized)" },
+  { value: "mermaid", label: "قصة حورية البحر (Mermaid)" },
+  { value: "empire", label: "قصة إمبير واسعة من تحت الصدر" },
 ];
 
 const WAISTLINE_OPTIONS = [
@@ -47,6 +56,7 @@ const WAISTLINE_OPTIONS = [
   { value: "high_waist", label: "خصر مرتفع (High Waist)" },
   { value: "empire", label: "خصر إمبير تحت الصدر (Empire)" },
   { value: "drop_waist", label: "خصر منخفض عند الورك (Drop Waist)" },
+  { value: "none", label: "بدون خط خصر محدد (No Waistline)" },
 ];
 
 const SKIRT_LENGTH_OPTIONS = [
@@ -55,6 +65,7 @@ const SKIRT_LENGTH_OPTIONS = [
   { value: "knee", label: "عند الركبة تماماً (Knee)" },
   { value: "midi", label: "ميدي تحت الركبة (Midi)" },
   { value: "maxi", label: "طويل ماكسي حتى الكاحل (Maxi)" },
+  { value: "floor", label: "طويل يلامس الأرض (Floor Length)" },
 ];
 
 const CLOSURE_OPTIONS = [
@@ -63,6 +74,7 @@ const CLOSURE_OPTIONS = [
   { value: "front_buttons", label: "أزرار أمامية (Front Buttons)" },
   { value: "wrap", label: "لف وتطويق (Wrap Style)" },
   { value: "pullover", label: "بدون فتحات / قماش ليكرا مطاط" },
+  { value: "corset", label: "رباط كورسيه خلفي (Lace-up Corset)" },
 ];
 
 export function SideBySideReview({
@@ -120,10 +132,10 @@ export function SideBySideReview({
           </div>
           <div>
             <h3 className="font-black text-teal-950 text-base">
-              مراجعة وتأكيد تحليل الذكاء الاصطناعي (Google AI Studio)
+              مراجعة وتأكيد تحليل الذكاء الاصطناعي ({analysisResult.modelUsed})
             </h3>
             <p className="text-xs text-teal-800">
-              راجعي الخصائص المستخرجة؛ يتم حفظ أي تعديل تجرينه في قاعدة البيانات ليتعلم النظام أسلوبك.
+              تم استخراج تفاصيل الموديل بنجاح؛ يمكنك مراجعة وتعديل أي خيار بنقرة واحدة.
             </p>
           </div>
         </div>

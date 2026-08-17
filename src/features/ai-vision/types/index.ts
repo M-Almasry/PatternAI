@@ -8,7 +8,12 @@ export type GarmentNeckline =
   | "sweetheart"
   | "high_collar"
   | "shirt_collar"
-  | "off_shoulder";
+  | "off_shoulder"
+  | "straight"
+  | "strapless"
+  | "cowl"
+  | "halter"
+  | "scoop";
 
 export type GarmentSleeve =
   | "sleeveless"
@@ -16,34 +21,41 @@ export type GarmentSleeve =
   | "short"
   | "elbow"
   | "three_quarter"
-  | "long";
+  | "long"
+  | "flutter"
+  | "bishop";
 
 export type GarmentSilhouette =
   | "fitted"
   | "a_line"
   | "straight"
   | "flared"
-  | "oversized";
+  | "oversized"
+  | "mermaid"
+  | "empire";
 
 export type GarmentWaistline =
   | "natural"
   | "high_waist"
   | "empire"
-  | "drop_waist";
+  | "drop_waist"
+  | "none";
 
 export type GarmentSkirtLength =
   | "mini"
   | "above_knee"
   | "knee"
   | "midi"
-  | "maxi";
+  | "maxi"
+  | "floor";
 
 export type GarmentClosure =
   | "back_zipper"
   | "side_zipper"
   | "front_buttons"
   | "wrap"
-  | "pullover";
+  | "pullover"
+  | "corset";
 
 export interface ExtractedGarmentFeatures {
   garmentCategory: GarmentCategory;
