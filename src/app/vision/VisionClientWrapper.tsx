@@ -8,11 +8,13 @@ import {
   type AiAnalysisResult,
   type ExtractedGarmentFeatures,
 } from "@/features/ai-vision";
-import { Sparkles, KeyRound } from "lucide-react";
+import { Sparkles, Cpu, Zap, Flame } from "lucide-react";
 import { useToast } from "@/shared/components/Toast";
+import { cn } from "@/shared/utils/cn";
 
 export default function VisionClientWrapper() {
   const router = useRouter();
+  const [selectedModel, setSelectedModel] = useState<"simple" | "complex" | "lite">("simple");
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [analysisResult, setAnalysisResult] = useState<AiAnalysisResult | null>(null);
@@ -28,7 +30,7 @@ export default function VisionClientWrapper() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           imageBase64: base64,
-          model: "gemini-2.0-flash",
+          model: selectedModel,
         }),
       });
 
@@ -38,7 +40,7 @@ export default function VisionClientWrapper() {
       }
 
       setAnalysisResult(json.data);
-      success("تم تحليل الموديل بنجاح واستخراج الخصائص بدقة!");
+      success(`تم تحليل الموديل بنجاح بواسطة ${json.data.modelUsed}!`);
     } catch (e) {
       console.error(e);
       error(e instanceof Error ? e.message : "حدث خطأ أثناء الاتصال بنموذج Gemini");
@@ -62,11 +64,54 @@ export default function VisionClientWrapper() {
 
   return (
     <div className="space-y-6 text-right">
-      {/* Header */}
+      {/* Header with Live Model Selector */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-stone-200 pb-5">
-        <div className="flex items-center gap-2 bg-stone-100 px-3.5 py-1.5 rounded-full border border-stone-200 text-xs text-stone-600 font-mono">
-          <KeyRound className="w-3.5 h-3.5 text-teal-700" />
-          <span>Google AI Studio • Gemini Flash-Lite & 3.7 Flash</span>
+        {/* Model Selector Tabs */}
+        <div className="flex items-center gap-1.5 bg-stone-100 p-1.5 rounded-2xl border border-stone-200 text-xs">
+          <button
+            type="button"
+            onClick={() => setSelectedModel("simple")}
+            className={cn(
+              "flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-bold transition-all",
+              selectedModel === "simple"
+                ? "bg-teal-700 text-white shadow-sm"
+                : "text-stone-600 hover:text-stone-900"
+            )}
+            title="gemini-3.5-flash-lite (الافتراضي السريع)"
+          >
+            <Zap className="w-3.5 h-3.5" />
+            <span>3.5 Flash-Lite</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setSelectedModel("complex")}
+            className={cn(
+              "flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-bold transition-all",
+              selectedModel === "complex"
+                ? "bg-amber-600 text-white shadow-sm"
+                : "text-stone-600 hover:text-stone-900"
+            )}
+            title="gemini-3.7-flash (الموديل الأقوى للتفاصيل المعقدة)"
+          >
+            <Flame className="w-3.5 h-3.5" />
+            <span>3.7 Flash</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setSelectedModel("lite")}
+            className={cn(
+              "flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-bold transition-all",
+              selectedModel === "lite"
+                ? "bg-stone-800 text-white shadow-sm"
+                : "text-stone-600 hover:text-stone-900"
+            )}
+            title="gemini-3.1-flash-lite (الخفيف جداً)"
+          >
+            <Cpu className="w-3.5 h-3.5" />
+            <span>3.1 Flash-Lite</span>
+          </button>
         </div>
 
         <div className="flex items-center gap-3">

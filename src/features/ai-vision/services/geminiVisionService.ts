@@ -4,32 +4,45 @@ import { extractedGarmentFeaturesSchema } from "../schemas/visionOutputSchema";
 import type { AiAnalysisResult, ExtractedGarmentFeatures } from "../types";
 import { prisma } from "@/shared/lib/prisma";
 
-// Map of model aliases to official Gemini endpoints
+// Map of model aliases to environment variables and exact requested Gemini models
 const MODEL_MAP: Record<string, { envKey: string; defaultName: string }> = {
+  // 1. Simple (Everyday Fast Extraction) -> Gemini 3.5 Flash Lite
   simple: {
     envKey: "GEMINI_SIMPLE_MODEL",
-    defaultName: "gemini-2.0-flash",
+    defaultName: "gemini-3.5-flash-lite",
   },
+  "gemini-3.5-flash-lite": {
+    envKey: "GEMINI_SIMPLE_MODEL",
+    defaultName: "gemini-3.5-flash-lite",
+  },
+
+  // 2. Complex (Deep Tailoring & Haute-Couture Architecture) -> Gemini 3.7 Flash
   complex: {
     envKey: "GEMINI_COMPLEX_MODEL",
-    defaultName: "gemini-2.0-flash",
+    defaultName: "gemini-3.7-flash",
   },
-  "gemini-2.0-flash": {
-    envKey: "GEMINI_SIMPLE_MODEL",
-    defaultName: "gemini-2.0-flash",
-  },
-  "gemini-1.5-flash": {
-    envKey: "GEMINI_SIMPLE_MODEL",
-    defaultName: "gemini-1.5-flash",
-  },
-  "gemini-1.5-pro": {
+  "gemini-3.7-flash": {
     envKey: "GEMINI_COMPLEX_MODEL",
-    defaultName: "gemini-1.5-pro",
+    defaultName: "gemini-3.7-flash",
+  },
+
+  // 3. Ultra-Lite (Super fast / lightweight) -> Gemini 3.1 Flash Lite
+  lite: {
+    envKey: "GEMINI_LITE_MODEL",
+    defaultName: "gemini-3.1-flash-lite",
+  },
+  "ultra-light": {
+    envKey: "GEMINI_LITE_MODEL",
+    defaultName: "gemini-3.1-flash-lite",
+  },
+  "gemini-3.1-flash-lite": {
+    envKey: "GEMINI_LITE_MODEL",
+    defaultName: "gemini-3.1-flash-lite",
   },
 };
 
 export function getResolvedModelName(modelKey = "simple"): string {
-  const fallback = { envKey: "GEMINI_SIMPLE_MODEL", defaultName: "gemini-2.0-flash" };
+  const fallback = { envKey: "GEMINI_SIMPLE_MODEL", defaultName: "gemini-3.5-flash-lite" };
   const mapped = MODEL_MAP[modelKey] ?? fallback;
   const raw = (process.env[mapped.envKey] || mapped.defaultName) as string;
   // Clean "models/" prefix if present
@@ -37,7 +50,7 @@ export function getResolvedModelName(modelKey = "simple"): string {
 }
 
 export interface AnalyzeGarmentOptions {
-  model?: string;
+  model?: "simple" | "complex" | "lite" | string;
   clientId?: string;
   customerContext?: {
     name?: string;
@@ -58,7 +71,7 @@ export async function analyzeGarmentImage(
   const rawBase64 = imageBase64.includes(",") ? imageBase64.split(",")[1] || "" : imageBase64;
   const targetModel = getResolvedModelName(options.model || "simple");
 
-  console.log(`🤖 [PatternAI-Gemini] Calling Vision Model: "${targetModel}"`);
+  console.log(`🤖 [PatternAI-Gemini] Calling Model: "${targetModel}"`);
 
   if (!apiKey || apiKey.trim() === "") {
     throw new Error(
@@ -128,7 +141,7 @@ export async function analyzeGarmentImage(
     console.error("❌ Gemini Vision API Error:", error);
     throw new Error(
       error instanceof Error
-        ? `خطأ أثناء استدعاء Gemini: ${error.message}`
+        ? `خطأ أثناء استدعاء Gemini (${targetModel}): ${error.message}`
         : "فشل استخراج بيانات الموديل من الصورة"
     );
   }
