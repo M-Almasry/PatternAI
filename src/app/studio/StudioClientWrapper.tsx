@@ -13,12 +13,17 @@ import {
   LayerToggleBar,
   PrintSettingsModal,
   calculateTilingGrid,
+  GarmentSelector,
+  STANDARD_SIZES,
+  MeasurementStepper,
+  MeasurementVisualGuide,
+  PieceInspector,
   type PatternDraft,
   type SvgLayerVisibility,
   type GarmentType,
+  type MeasurementFieldKey,
 } from "@/features/pattern-engine";
 import { Select } from "@/shared/components/Select";
-import { Input } from "@/shared/components/Input";
 import { Button } from "@/shared/components/Button";
 import {
   Scissors,
@@ -28,6 +33,12 @@ import {
   ChevronRight,
   ChevronLeft,
   Save,
+  User,
+  SlidersHorizontal,
+  Layers,
+  Grid,
+  Sparkles,
+  RotateCcw,
 } from "lucide-react";
 import { useToast } from "@/shared/components/Toast";
 import { cn } from "@/shared/utils/cn";
@@ -48,12 +59,15 @@ export default function StudioClientWrapper({
   );
 
   const [garmentType, setGarmentType] = useState<GarmentType>(
-    (initialGarment as GarmentType) || "basic-skirt"
+    (initialGarment as GarmentType) || "a-line-dress"
   );
 
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
-  const [activeSidebarTab, setActiveSidebarTab] = useState<"measurements" | "adjustments" | "layers" | "tiling">("measurements");
+  const [activeSidebarTab, setActiveSidebarTab] = useState<
+    "measurements" | "adjustments" | "pieces" | "tiling"
+  >("measurements");
+  const [activeField, setActiveField] = useState<MeasurementFieldKey>(null);
   const [isSavingDesign, setIsSavingDesign] = useState(false);
 
   // Active client measurements or fallback custom values
@@ -77,7 +91,7 @@ export default function StudioClientWrapper({
   const [abayaLength, setAbayaLength] = useState<number>(145);
   const [abayaFlareWidth, setAbayaFlareWidth] = useState<number>(95);
   const [isAbayaOpenFront, setIsAbayaOpenFront] = useState<boolean>(false);
-  const [flareAngle, setFlareAngle] = useState<number>(0);
+  const [flareAngle, setFlareAngle] = useState<number>(5);
   const [seamAllowanceMm, setSeamAllowanceMm] = useState<number>(15);
 
   // Layer visibility state
@@ -110,6 +124,48 @@ export default function StudioClientWrapper({
       info(`تم تحميل قياسات ${currentClient?.name} إلى الاستوديو`);
     }
   }, [selectedClientId]);
+
+  // Apply ready-made standard size
+  const handleApplyStandardSize = (sizeCode: string) => {
+    const sz = STANDARD_SIZES.find((s) => s.code === sizeCode);
+    if (!sz) return;
+
+    setBust(sz.bust);
+    setWaist(sz.waist);
+    setHips(sz.hips);
+    setShoulder(sz.shoulder);
+    setBackLength(sz.backLength);
+
+    info(`تم تطبيق القياسات القياسية الجاهزة للمقاس ${sz.name}`);
+  };
+
+  // Reset to initial client or default
+  const handleResetMeasurements = () => {
+    if (latestM) {
+      setWaist(latestM.waist);
+      setHips(latestM.hips);
+      setBust(latestM.bust);
+      setShoulder(latestM.shoulderWidth);
+      if (latestM.backLength) setBackLength(latestM.backLength);
+      if (latestM.skirtLength) setSkirtLength(latestM.skirtLength);
+      if (latestM.dressLength) setDressLength(latestM.dressLength);
+      if (latestM.sleeveLength) setSleeveLength(latestM.sleeveLength);
+      if (latestM.armCircumference) setArmCircumference(latestM.armCircumference);
+      if (latestM.wristCircumference) setWristCircumference(latestM.wristCircumference);
+    } else {
+      setBust(92);
+      setWaist(72);
+      setHips(98);
+      setShoulder(40);
+      setBackLength(41);
+      setSkirtLength(65);
+      setDressLength(110);
+      setSleeveLength(58);
+      setArmCircumference(30);
+      setWristCircumference(22);
+    }
+    info("تمت استعادة القياسات الأولية");
+  };
 
   // Generate Pattern Draft reactively across all 6 categories
   const currentDraft: PatternDraft = useMemo(() => {
@@ -158,7 +214,7 @@ export default function StudioClientWrapper({
       return generateAbayaKaftanPattern({
         bustCm: bust,
         totalLengthCm: abayaLength,
-        sleeveLengthCm: sleeveLength + 12, // From neck point
+        sleeveLengthCm: sleeveLength + 12,
         flareWidthCm: abayaFlareWidth,
         isOpenFront: isAbayaOpenFront,
         seamAllowanceMm,
@@ -202,7 +258,7 @@ export default function StudioClientWrapper({
   );
 
   const clientSelectOptions = [
-    { value: "", label: "✏️ استخدام قياسات مخصصة فورية" },
+    { value: "", label: "✏️ قياسات يدوية مخصصة بدون حفظ" },
     ...clients.map((c) => ({
       value: c.id,
       label: `👤 ${c.name} (${c.measurements[0] ? `صدر ${c.measurements[0].bust} / خصر ${c.measurements[0].waist}` : "بدون قياس"})`,
@@ -257,82 +313,84 @@ export default function StudioClientWrapper({
 
   return (
     <div className="space-y-4 text-right">
-      {/* Top Pro Studio Action Bar */}
-      <div className="bg-white p-4 rounded-3xl border-2 border-stone-200 shadow-sm flex flex-col md:flex-row items-center justify-between gap-4">
-        {/* Left Actions: Print & Save & Fullscreen */}
-        <div className="flex items-center gap-2.5 w-full md:w-auto justify-between md:justify-start">
-          <Button
-            variant="amber"
-            size="lg"
-            onClick={() => setIsPrintModalOpen(true)}
-            leftIcon={<Printer className="w-5 h-5" />}
-          >
-            تجهيز وطباعة PDF ({grid.totalPages} صفحات A4)
-          </Button>
+      {/* ================= ATELIER TOP MASTER BAR ================= */}
+      <div className="bg-white p-4 sm:p-5 rounded-3xl border-2 border-stone-200 shadow-sm space-y-4">
+        {/* Row 1: Studio Header & Client Selector & Master Actions */}
+        <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
+          {/* Studio Branding & Live Metrics */}
+          <div className="flex items-center gap-3">
+            <div className="w-12 h-12 rounded-2xl bg-teal-800 text-white flex items-center justify-center font-bold shadow-md shrink-0">
+              <Scissors className="w-6 h-6" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <h2 className="text-xl sm:text-2xl font-black text-stone-900 leading-tight">
+                  استوديو البترونات الهندسي
+                </h2>
+                <span className="bg-teal-100 text-teal-800 text-[11px] font-mono font-bold px-2 py-0.5 rounded-md">
+                  CAD v2.0
+                </span>
+              </div>
+              <p className="text-xs text-stone-500 font-sans">
+                {currentDraft.title} • {currentDraft.pieces.length} أجزاء تفصيل • مقياس 100% دقيق
+              </p>
+            </div>
+          </div>
 
-          <Button
-            variant="primary"
-            size="md"
-            isLoading={isSavingDesign}
-            onClick={handleSaveDesignToDb}
-            leftIcon={<Save className="w-4 h-4" />}
-          >
-            حفظ في قاعدة البيانات
-          </Button>
+          {/* Client Quick Picker */}
+          <div className="flex items-center gap-2 w-full lg:w-auto">
+            <div className="min-w-[240px] flex-1">
+              <Select
+                value={selectedClientId}
+                onChange={(e) => setSelectedClientId(e.target.value)}
+                options={clientSelectOptions}
+              />
+            </div>
+          </div>
 
-          <Button
-            variant="outline"
-            size="md"
-            onClick={() => setIsFullscreen(!isFullscreen)}
-            leftIcon={isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
-          >
-            {isFullscreen ? "شاشة عادية" : "شاشة كاملة"}
-          </Button>
-        </div>
-
-        {/* Center: Garment Type Switcher (All 6 Master Slopers) */}
-        <div className="flex items-center gap-1.5 bg-stone-100 p-1.5 rounded-2xl border border-stone-200 w-full md:w-auto overflow-x-auto">
-          {[
-            { id: "a-line-dress", label: "فستان واسع (Dress)" },
-            { id: "bodice-block", label: "كورساج بلوزة (Bodice)" },
-            { id: "basic-skirt", label: "تنورة أساسية (Skirt)" },
-            { id: "basic-sleeve", label: "الأكمام (Sleeves)" },
-            { id: "womens-trouser", label: "بنطلون نسائي (Pants)" },
-            { id: "abaya-kaftan", label: "عباية وقفطان (Abaya)" },
-          ].map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => setGarmentType(item.id as GarmentType)}
-              className={cn(
-                "px-3.5 py-2 text-xs sm:text-sm font-bold rounded-xl transition-all whitespace-nowrap min-h-[40px]",
-                garmentType === item.id
-                  ? "bg-teal-700 text-white shadow-sm"
-                  : "text-stone-700 hover:text-stone-900 hover:bg-stone-200"
-              )}
+          {/* Action CTAs: Print, Save & Fullscreen */}
+          <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto justify-end">
+            <Button
+              variant="amber"
+              size="md"
+              onClick={() => setIsPrintModalOpen(true)}
+              leftIcon={<Printer className="w-4 h-4" />}
             >
-              {item.label}
-            </button>
-          ))}
+              طباعة PDF مقسم ({grid.totalPages} ص)
+            </Button>
+
+            <Button
+              variant="primary"
+              size="md"
+              isLoading={isSavingDesign}
+              onClick={handleSaveDesignToDb}
+              leftIcon={<Save className="w-4 h-4" />}
+            >
+              حفظ البترون
+            </Button>
+
+            <Button
+              variant="outline"
+              size="md"
+              onClick={() => setIsFullscreen(!isFullscreen)}
+              leftIcon={isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+            >
+              {isFullscreen ? "نافذة عادية" : "ملء الشاشة"}
+            </Button>
+          </div>
         </div>
 
-        {/* Right: Studio Title */}
-        <div className="hidden lg:flex items-center gap-3">
-          <div>
-            <h2 className="text-xl font-black text-stone-900 leading-tight">
-              استوديو البترونات الهندسي
-            </h2>
-            <p className="text-xs text-stone-500 font-mono">
-              Haute-Couture CAD Pattern Studio
-            </p>
-          </div>
-          <div className="w-11 h-11 rounded-2xl bg-teal-100 text-teal-800 flex items-center justify-center font-bold">
-            <Scissors className="w-5 h-5" />
-          </div>
+        {/* Row 2: Visual Garment Type Cards with Size Presets */}
+        <div className="pt-2 border-t border-stone-100">
+          <GarmentSelector
+            value={garmentType}
+            onChange={setGarmentType}
+            onApplyStandardSize={handleApplyStandardSize}
+          />
         </div>
       </div>
 
-      {/* Main CAD Studio Workspace Grid */}
+      {/* ================= MAIN CAD WORKBENCH ================= */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start relative">
         {/* CENTER / LEFT WORKSPACE (8 or 12 cols): High-Resolution Canvas */}
         <div
@@ -341,21 +399,21 @@ export default function StudioClientWrapper({
             isSidebarOpen ? "lg:col-span-8" : "lg:col-span-12"
           )}
         >
-          {/* Layer Quick Bar */}
-          <div className="flex items-center justify-between gap-2">
+          {/* Quick Header Bar for Canvas: Dock Toggle + Layer Toggle Bar */}
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <button
               type="button"
               onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-stone-200 text-xs font-bold text-stone-700 hover:bg-stone-50 shadow-sm"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-2xl bg-white border border-stone-200 text-xs font-bold text-stone-700 hover:bg-stone-50 shadow-sm transition-all min-h-[44px]"
             >
-              {isSidebarOpen ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
-              <span>{isSidebarOpen ? "إخفاء لوحة الأدوات" : "إظهار لوحة الأدوات والقياسات"}</span>
+              {isSidebarOpen ? <ChevronRight className="w-4 h-4 text-teal-700" /> : <ChevronLeft className="w-4 h-4 text-teal-700" />}
+              <span>{isSidebarOpen ? "إخفاء لوحة الأدوات الجانبية" : "إظهار لوحة الأدوات والقياسات"}</span>
             </button>
 
             <LayerToggleBar visibility={layers} onChange={setLayers} />
           </div>
 
-          {/* Interactive Pro Canvas */}
+          {/* Interactive Pro CAD Canvas */}
           <PatternCanvas
             draft={currentDraft}
             visibility={layers}
@@ -364,292 +422,404 @@ export default function StudioClientWrapper({
           />
         </div>
 
-        {/* FAR RIGHT DOCK (4 cols): Pro Tools, Measurements & Tiling Map */}
+        {/* ================= RIGHT DOCK (4 cols): Pro Tools, Measurements & Inspector ================= */}
         {isSidebarOpen && (
           <div className="lg:col-span-4 bg-white rounded-3xl border-2 border-stone-200 shadow-sm overflow-hidden sticky top-24 space-y-4">
             {/* Dock Tab Selector */}
-            <div className="grid grid-cols-3 bg-stone-100 p-1.5 border-b border-stone-200 text-center text-xs font-bold">
+            <div className="grid grid-cols-4 bg-stone-100 p-1.5 border-b border-stone-200 text-center text-xs font-bold">
               <button
                 type="button"
                 onClick={() => setActiveSidebarTab("measurements")}
                 className={cn(
-                  "py-2.5 px-2 rounded-xl transition-all min-h-[40px]",
+                  "py-2.5 px-1.5 rounded-xl transition-all min-h-[44px] flex flex-col items-center justify-center gap-0.5",
                   activeSidebarTab === "measurements"
                     ? "bg-white text-teal-900 shadow-sm font-black"
                     : "text-stone-600 hover:text-stone-900"
                 )}
               >
-                القياسات والزبونة
+                <User className="w-3.5 h-3.5" />
+                <span className="text-[11px]">القياسات</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => setActiveSidebarTab("adjustments")}
                 className={cn(
-                  "py-2.5 px-2 rounded-xl transition-all min-h-[40px]",
+                  "py-2.5 px-1.5 rounded-xl transition-all min-h-[44px] flex flex-col items-center justify-center gap-0.5",
                   activeSidebarTab === "adjustments"
                     ? "bg-white text-teal-900 shadow-sm font-black"
                     : "text-stone-600 hover:text-stone-900"
                 )}
               >
-                خيارات القصة
+                <SlidersHorizontal className="w-3.5 h-3.5" />
+                <span className="text-[11px]">القصة</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setActiveSidebarTab("pieces")}
+                className={cn(
+                  "py-2.5 px-1.5 rounded-xl transition-all min-h-[44px] flex flex-col items-center justify-center gap-0.5",
+                  activeSidebarTab === "pieces"
+                    ? "bg-white text-teal-900 shadow-sm font-black"
+                    : "text-stone-600 hover:text-stone-900"
+                )}
+              >
+                <Layers className="w-3.5 h-3.5" />
+                <span className="text-[11px]">القطع ({currentDraft.pieces.length})</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => setActiveSidebarTab("tiling")}
                 className={cn(
-                  "py-2.5 px-2 rounded-xl transition-all min-h-[40px]",
+                  "py-2.5 px-1.5 rounded-xl transition-all min-h-[44px] flex flex-col items-center justify-center gap-0.5",
                   activeSidebarTab === "tiling"
                     ? "bg-white text-teal-900 shadow-sm font-black"
                     : "text-stone-600 hover:text-stone-900"
                 )}
               >
-                خريطة A4 ({grid.totalPages})
+                <Grid className="w-3.5 h-3.5" />
+                <span className="text-[11px]">A4 ({grid.totalPages})</span>
               </button>
             </div>
 
-            <div className="p-5 space-y-4 max-h-[calc(100vh-250px)] overflow-y-auto">
-              {/* TAB 1: Client & Measurements */}
-              {activeSidebarTab === "measurements" && (
-                <div className="space-y-4 animate-in fade-in">
-                  <Select
-                    label="اختيار زبونة مسجلة"
-                    value={selectedClientId}
-                    onChange={(e) => setSelectedClientId(e.target.value)}
-                    options={clientSelectOptions}
+            {/* TAB CONTENT AREA */}
+            {activeSidebarTab === "measurements" ? (
+              /* ================= TAB 1: Measurements & Mannequin (Pinned Top + Scrollable Body) ================= */
+              <div className="flex flex-col h-[calc(100vh-230px)] min-h-[560px] p-4 gap-3">
+                {/* 1. FIXED PINNED MANNEQUIN */}
+                <div className="shrink-0">
+                  <MeasurementVisualGuide
+                    garmentType={garmentType}
+                    activeField={activeField}
                   />
-
-                  <div className="border-t border-stone-100 pt-3 space-y-3">
-                    <h4 className="text-xs font-bold text-stone-500">
-                      القياسات الهندسية للقطعة:
-                    </h4>
-
-                    {/* Torso / Upper Body measurements */}
-                    {(garmentType === "bodice-block" ||
-                      garmentType === "a-line-dress" ||
-                      garmentType === "abaya-kaftan") && (
-                      <>
-                        <Input
-                          label="محيط الصدر"
-                          type="number"
-                          step="0.5"
-                          unit="سم"
-                          value={bust}
-                          onChange={(e) => setBust(parseFloat(e.target.value) || 0)}
-                        />
-                        <Input
-                          label="عرض الكتفين"
-                          type="number"
-                          step="0.5"
-                          unit="سم"
-                          value={shoulder}
-                          onChange={(e) => setShoulder(parseFloat(e.target.value) || 0)}
-                        />
-                        <Input
-                          label="طول الظهر"
-                          type="number"
-                          step="0.5"
-                          unit="سم"
-                          value={backLength}
-                          onChange={(e) => setBackLength(parseFloat(e.target.value) || 0)}
-                        />
-                      </>
-                    )}
-
-                    {/* Waist & Hips */}
-                    {(garmentType === "basic-skirt" ||
-                      garmentType === "bodice-block" ||
-                      garmentType === "a-line-dress" ||
-                      garmentType === "womens-trouser") && (
-                      <Input
-                        label="محيط الخصر"
-                        type="number"
-                        step="0.5"
-                        unit="سم"
-                        value={waist}
-                        onChange={(e) => setWaist(parseFloat(e.target.value) || 0)}
-                      />
-                    )}
-
-                    {(garmentType === "basic-skirt" ||
-                      garmentType === "a-line-dress" ||
-                      garmentType === "womens-trouser") && (
-                      <Input
-                        label="محيط الأرداف / الورك"
-                        type="number"
-                        step="0.5"
-                        unit="سم"
-                        value={hips}
-                        onChange={(e) => setHips(parseFloat(e.target.value) || 0)}
-                      />
-                    )}
-
-                    {/* Sleeve specific measurements */}
-                    {garmentType === "basic-sleeve" && (
-                      <>
-                        <Input
-                          label="محيط دوران العضلة / الذراع"
-                          type="number"
-                          step="0.5"
-                          unit="سم"
-                          value={armCircumference}
-                          onChange={(e) => setArmCircumference(parseFloat(e.target.value) || 0)}
-                        />
-                        <Input
-                          label="طول الكم المرغوب"
-                          type="number"
-                          step="0.5"
-                          unit="سم"
-                          value={sleeveLength}
-                          onChange={(e) => setSleeveLength(parseFloat(e.target.value) || 0)}
-                        />
-                        <Input
-                          label="محيط المعصم / فتحة الأسورة"
-                          type="number"
-                          step="0.5"
-                          unit="سم"
-                          value={wristCircumference}
-                          onChange={(e) => setWristCircumference(parseFloat(e.target.value) || 0)}
-                        />
-                      </>
-                    )}
-
-                    {/* Trouser specific measurements */}
-                    {garmentType === "womens-trouser" && (
-                      <>
-                        <Input
-                          label="طول البنطلون الكلي"
-                          type="number"
-                          step="0.5"
-                          unit="سم"
-                          value={trouserLength}
-                          onChange={(e) => setTrouserLength(parseFloat(e.target.value) || 0)}
-                        />
-                        <Input
-                          label="عمق الحِجر / السرج (Crotch Depth)"
-                          type="number"
-                          step="0.5"
-                          unit="سم"
-                          value={crotchDepth}
-                          onChange={(e) => setCrotchDepth(parseFloat(e.target.value) || 0)}
-                        />
-                        <Input
-                          label="اتساع فتحة القدم السفلية (Hem)"
-                          type="number"
-                          step="0.5"
-                          unit="سم"
-                          value={trouserHemWidth}
-                          onChange={(e) => setTrouserHemWidth(parseFloat(e.target.value) || 0)}
-                        />
-                      </>
-                    )}
-
-                    {/* Abaya specific measurements */}
-                    {garmentType === "abaya-kaftan" && (
-                      <>
-                        <Input
-                          label="طول العباية الكلي من الكتف"
-                          type="number"
-                          step="0.5"
-                          unit="سم"
-                          value={abayaLength}
-                          onChange={(e) => setAbayaLength(parseFloat(e.target.value) || 0)}
-                        />
-                        <Input
-                          label="طول الكم من الرقبة للرسغ"
-                          type="number"
-                          step="0.5"
-                          unit="سم"
-                          value={sleeveLength + 12}
-                          onChange={(e) => setSleeveLength((parseFloat(e.target.value) || 70) - 12)}
-                        />
-                        <Input
-                          label="اتساع الكلوش السفلي للعباية"
-                          type="number"
-                          step="0.5"
-                          unit="سم"
-                          value={abayaFlareWidth}
-                          onChange={(e) => setAbayaFlareWidth(parseFloat(e.target.value) || 0)}
-                        />
-                      </>
-                    )}
-                  </div>
                 </div>
-              )}
 
-              {/* TAB 2: Fit & Flare Adjustments */}
-              {activeSidebarTab === "adjustments" && (
-                <div className="space-y-4 animate-in fade-in">
-                  {garmentType === "basic-skirt" && (
+                {/* 2. FIXED SECTION HEADER */}
+                <div className="flex items-center justify-between px-1 pt-1 border-t border-stone-100 shrink-0">
+                  <span className="text-xs font-bold text-stone-700">
+                    تعديل السنتيمترات المباشر:
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleResetMeasurements}
+                    className="text-[11px] font-bold text-stone-500 hover:text-teal-700 flex items-center gap-1 transition-colors"
+                  >
+                    <RotateCcw className="w-3 h-3" />
+                    <span>استعادة الأولية</span>
+                  </button>
+                </div>
+
+                {/* 3. SCROLLABLE MEASUREMENT INPUTS */}
+                <div className="flex-1 overflow-y-auto space-y-2.5 pr-1 pl-1">
+                  {/* Torso / Upper Body measurements */}
+                  {(garmentType === "bodice-block" ||
+                    garmentType === "a-line-dress" ||
+                    garmentType === "abaya-kaftan") && (
                     <>
-                      <Input
-                        label="طول التنورة الكلي"
-                        type="number"
-                        step="0.5"
-                        unit="سم"
-                        value={skirtLength}
-                        onChange={(e) => setSkirtLength(parseFloat(e.target.value) || 0)}
+                      <MeasurementStepper
+                        label="محيط الصدر (Bust)"
+                        value={bust}
+                        onChange={setBust}
+                        onFocus={() => setActiveField("bust")}
+                        onBlur={() => setActiveField(null)}
+                        highlighted={activeField === "bust"}
+                        helperText="أعرض نقطة بالصدر"
                       />
-                      <Select
-                        label="اتساع القصة (A-Line)"
-                        value={flareAngle.toString()}
-                        onChange={(e) => setFlareAngle(parseInt(e.target.value) || 0)}
-                        options={[
-                          { value: "0", label: "مستقيمة تماماً (Straight)" },
-                          { value: "5", label: "اتساع خفيف (5 درجات)" },
-                          { value: "10", label: "اتساع متوسط واسع (10 درجات)" },
-                        ]}
+                      <MeasurementStepper
+                        label="عرض الكتفين (Shoulders)"
+                        value={shoulder}
+                        onChange={setShoulder}
+                        onFocus={() => setActiveField("shoulder")}
+                        onBlur={() => setActiveField(null)}
+                        highlighted={activeField === "shoulder"}
+                        helperText="من عظمة الكتف للكتف"
+                      />
+                      <MeasurementStepper
+                        label="طول الظهر (Back Length)"
+                        value={backLength}
+                        onChange={setBackLength}
+                        onFocus={() => setActiveField("backLength")}
+                        onBlur={() => setActiveField(null)}
+                        highlighted={activeField === "backLength"}
+                        helperText="من الرقبة حتى الخصر"
                       />
                     </>
                   )}
 
+                  {/* Waist & Hips */}
+                  {(garmentType === "basic-skirt" ||
+                    garmentType === "bodice-block" ||
+                    garmentType === "a-line-dress" ||
+                    garmentType === "womens-trouser") && (
+                    <MeasurementStepper
+                      label="محيط الخصر (Waist)"
+                      value={waist}
+                      onChange={setWaist}
+                      onFocus={() => setActiveField("waist")}
+                      onBlur={() => setActiveField(null)}
+                      highlighted={activeField === "waist"}
+                      helperText="أضيق منطقة فوق السرة"
+                    />
+                  )}
+
+                  {(garmentType === "basic-skirt" ||
+                    garmentType === "a-line-dress" ||
+                    garmentType === "womens-trouser") && (
+                    <MeasurementStepper
+                      label="محيط الأرداف / الورك (Hips)"
+                      value={hips}
+                      onChange={setHips}
+                      onFocus={() => setActiveField("hips")}
+                      onBlur={() => setActiveField(null)}
+                      highlighted={activeField === "hips"}
+                      helperText="أعرض محيط بالوركين"
+                    />
+                  )}
+
+                  {/* Dress Length */}
                   {garmentType === "a-line-dress" && (
-                    <Input
-                      label="طول الفستان الإجمالي"
-                      type="number"
-                      step="0.5"
-                      unit="سم"
+                    <MeasurementStepper
+                      label="طول الفستان الكلي"
                       value={dressLength}
-                      onChange={(e) => setDressLength(parseFloat(e.target.value) || 0)}
+                      onChange={setDressLength}
+                      onFocus={() => setActiveField("dressLength")}
+                      onBlur={() => setActiveField(null)}
+                      highlighted={activeField === "dressLength"}
+                      helperText="من الكتف حتى الحافة"
                     />
                   )}
 
+                  {/* Skirt Length */}
+                  {garmentType === "basic-skirt" && (
+                    <MeasurementStepper
+                      label="طول التنورة الكلي"
+                      value={skirtLength}
+                      onChange={setSkirtLength}
+                      onFocus={() => setActiveField("skirtLength")}
+                      onBlur={() => setActiveField(null)}
+                      highlighted={activeField === "skirtLength"}
+                      helperText="من الخصر حتى الأسفل"
+                    />
+                  )}
+
+                  {/* Sleeve specific measurements */}
+                  {garmentType === "basic-sleeve" && (
+                    <>
+                      <MeasurementStepper
+                        label="محيط دوران العضلة (Arm)"
+                        value={armCircumference}
+                        onChange={setArmCircumference}
+                        onFocus={() => setActiveField("armCircumference")}
+                        onBlur={() => setActiveField(null)}
+                        highlighted={activeField === "armCircumference"}
+                      />
+                      <MeasurementStepper
+                        label="طول الكم المطلوب"
+                        value={sleeveLength}
+                        onChange={setSleeveLength}
+                        onFocus={() => setActiveField("sleeveLength")}
+                        onBlur={() => setActiveField(null)}
+                        highlighted={activeField === "sleeveLength"}
+                      />
+                      <MeasurementStepper
+                        label="محيط المعصم / الأسورة"
+                        value={wristCircumference}
+                        onChange={setWristCircumference}
+                        onFocus={() => setActiveField("wristCircumference")}
+                        onBlur={() => setActiveField(null)}
+                        highlighted={activeField === "wristCircumference"}
+                      />
+                    </>
+                  )}
+
+                  {/* Trouser specific measurements */}
+                  {garmentType === "womens-trouser" && (
+                    <>
+                      <MeasurementStepper
+                        label="طول البنطلون الكلي"
+                        value={trouserLength}
+                        onChange={setTrouserLength}
+                        onFocus={() => setActiveField("trouserLength")}
+                        onBlur={() => setActiveField(null)}
+                        highlighted={activeField === "trouserLength"}
+                      />
+                      <MeasurementStepper
+                        label="عمق الحِجر / السرج (Crotch)"
+                        value={crotchDepth}
+                        onChange={setCrotchDepth}
+                        onFocus={() => setActiveField("crotchDepth")}
+                        onBlur={() => setActiveField(null)}
+                        highlighted={activeField === "crotchDepth"}
+                      />
+                      <MeasurementStepper
+                        label="اتساع فتحة القدم (Hem)"
+                        value={trouserHemWidth}
+                        onChange={setTrouserHemWidth}
+                        onFocus={() => setActiveField("trouserHemWidth")}
+                        onBlur={() => setActiveField(null)}
+                        highlighted={activeField === "trouserHemWidth"}
+                      />
+                    </>
+                  )}
+
+                  {/* Abaya specific measurements */}
                   {garmentType === "abaya-kaftan" && (
-                    <Select
-                      label="نوع القفلة الأمامية للعباية"
-                      value={isAbayaOpenFront ? "open" : "closed"}
-                      onChange={(e) => setIsAbayaOpenFront(e.target.value === "open")}
-                      options={[
-                        { value: "closed", label: "عباية مسكرة بالكامل (على مثني)" },
-                        { value: "open", label: "عباية مفتوحة مع أزرار/طق طق وسجاف" },
-                      ]}
-                    />
+                    <>
+                      <MeasurementStepper
+                        label="طول العباية الكلي"
+                        value={abayaLength}
+                        onChange={setAbayaLength}
+                        onFocus={() => setActiveField("abayaLength")}
+                        onBlur={() => setActiveField(null)}
+                        highlighted={activeField === "abayaLength"}
+                      />
+                      <MeasurementStepper
+                        label="طول الكم من الرقبة"
+                        value={sleeveLength + 12}
+                        onChange={(val) => setSleeveLength(val - 12)}
+                        onFocus={() => setActiveField("sleeveLength")}
+                        onBlur={() => setActiveField(null)}
+                        highlighted={activeField === "sleeveLength"}
+                      />
+                      <MeasurementStepper
+                        label="اتساع الكلوش السفلي للعباية"
+                        value={abayaFlareWidth}
+                        onChange={setAbayaFlareWidth}
+                        onFocus={() => setActiveField("abayaFlareWidth")}
+                        onBlur={() => setActiveField(null)}
+                        highlighted={activeField === "abayaFlareWidth"}
+                      />
+                    </>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <div className="p-4 space-y-4 max-h-[calc(100vh-230px)] overflow-y-auto">
+
+              {/* ================= TAB 2: Fit & Flare Adjustments ================= */}
+              {activeSidebarTab === "adjustments" && (
+                <div className="space-y-4 animate-in fade-in">
+                  {/* Seam Allowance Chip Selector */}
+                  <div className="p-4 rounded-2xl bg-white border border-stone-200 space-y-2">
+                    <label className="text-xs font-bold text-stone-800 block">
+                      عرض هامش الخياطة (Seam Allowance)
+                    </label>
+                    <div className="grid grid-cols-3 gap-1.5">
+                      {[
+                        { value: 10, label: "1.0 سم (للحواف)" },
+                        { value: 15, label: "1.5 سم (قياسي)" },
+                        { value: 20, label: "2.0 سم (عريض)" },
+                      ].map((chip) => (
+                        <button
+                          key={chip.value}
+                          type="button"
+                          onClick={() => setSeamAllowanceMm(chip.value)}
+                          className={cn(
+                            "py-2 px-1 text-xs font-bold rounded-xl border transition-all select-none",
+                            seamAllowanceMm === chip.value
+                              ? "bg-teal-700 text-white border-teal-700 shadow-sm"
+                              : "bg-stone-50 text-stone-700 border-stone-200 hover:bg-stone-100"
+                          )}
+                        >
+                          {chip.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Skirt Flare Angle */}
+                  {garmentType === "basic-skirt" && (
+                    <div className="p-4 rounded-2xl bg-white border border-stone-200 space-y-2">
+                      <label className="text-xs font-bold text-stone-800 block">
+                        اتساع قصة التنورة (Silhouette)
+                      </label>
+                      <div className="grid grid-cols-3 gap-1.5">
+                        {[
+                          { val: 0, label: "مستقيمة (Straight)" },
+                          { val: 5, label: "إيفازيه خفيف (5°)" },
+                          { val: 10, label: "واسعة كلوش (10°)" },
+                        ].map((opt) => (
+                          <button
+                            key={opt.val}
+                            type="button"
+                            onClick={() => setFlareAngle(opt.val)}
+                            className={cn(
+                              "py-2 px-1 text-xs font-bold rounded-xl border transition-all select-none text-center",
+                              flareAngle === opt.val
+                                ? "bg-teal-700 text-white border-teal-700 shadow-sm"
+                                : "bg-stone-50 text-stone-700 border-stone-200 hover:bg-stone-100"
+                            )}
+                          >
+                            {opt.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
                   )}
 
-                  <Select
-                    label="عرض هامش الخياطة (Seam Allowance)"
-                    value={seamAllowanceMm.toString()}
-                    onChange={(e) => setSeamAllowanceMm(parseInt(e.target.value) || 15)}
-                    options={[
-                      { value: "10", label: "1.0 سم (للحواف النظيفة والمطاط)" },
-                      { value: "15", label: "1.5 سم (القياسي المعتمد للخياطة)" },
-                      { value: "20", label: "2.0 سم (هامش عريض للتعديلات)" },
-                    ]}
-                  />
+                  {/* Abaya Front Style */}
+                  {garmentType === "abaya-kaftan" && (
+                    <div className="p-4 rounded-2xl bg-white border border-stone-200 space-y-2">
+                      <label className="text-xs font-bold text-stone-800 block">
+                        طريقة إغلاق العباية
+                      </label>
+                      <div className="grid grid-cols-2 gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setIsAbayaOpenFront(false)}
+                          className={cn(
+                            "py-2.5 px-2 text-xs font-bold rounded-xl border transition-all select-none text-center",
+                            !isAbayaOpenFront
+                              ? "bg-teal-700 text-white border-teal-700 shadow-sm"
+                              : "bg-stone-50 text-stone-700 border-stone-200 hover:bg-stone-100"
+                          )}
+                        >
+                          مسكرة على مثني
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setIsAbayaOpenFront(true)}
+                          className={cn(
+                            "py-2.5 px-2 text-xs font-bold rounded-xl border transition-all select-none text-center",
+                            isAbayaOpenFront
+                              ? "bg-teal-700 text-white border-teal-700 shadow-sm"
+                              : "bg-stone-50 text-stone-700 border-stone-200 hover:bg-stone-100"
+                          )}
+                        >
+                          مفتوحة للأزرار والسجاف
+                        </button>
+                      </div>
+                    </div>
+                  )}
 
-                  <div className="p-3.5 bg-amber-50 rounded-2xl border border-amber-200 text-xs text-amber-900 leading-relaxed">
-                    💡 <strong>نصيحة للخياطة:</strong> يتم حساب خطوط النسيج (Grainline) ومواضع البنس تلقائياً لضمان استقامة القماش وعدم التواء الخياطات الجانبية.
+                  {/* Professional Tailoring Tips */}
+                  <div className="p-4 bg-amber-50 rounded-2xl border border-amber-200 text-xs text-amber-900 leading-relaxed space-y-1.5">
+                    <div className="flex items-center gap-1.5 font-bold text-amber-950">
+                      <Sparkles className="w-4 h-4 text-amber-600" />
+                      <span>نصائح الخياطة الهندسية:</span>
+                    </div>
+                    <p>
+                      يتم حساب خطوط النسيج (Grainlines) وبنس الصدر والخصر تلقائياً لضمان اتزان القطعة ومنع التفاف القماش أثناء القص والخياطة.
+                    </p>
                   </div>
                 </div>
               )}
 
-              {/* TAB 3: Tiling Map Preview */}
+              {/* ================= TAB 3: Pieces Inspector & Fabric Yardage ================= */}
+              {activeSidebarTab === "pieces" && (
+                <div className="animate-in fade-in">
+                  <PieceInspector draft={currentDraft} />
+                </div>
+              )}
+
+              {/* ================= TAB 4: Tiling Map Preview ================= */}
               {activeSidebarTab === "tiling" && (
                 <div className="space-y-4 animate-in fade-in">
-                  <div className="p-3 bg-stone-100 rounded-2xl text-center space-y-1">
+                  <div className="p-3.5 bg-stone-100 rounded-2xl text-center space-y-1">
                     <span className="text-xs text-stone-500 font-medium">مخطط تقسيم الورق:</span>
-                    <p className="font-bold text-teal-900 text-sm">
+                    <p className="font-bold text-teal-900 text-base">
                       {grid.columns} أعمدة × {grid.rows} صفوف ({grid.totalPages} صفحات A4)
                     </p>
                   </div>
@@ -670,7 +840,7 @@ export default function StudioClientWrapper({
                       return (
                         <div
                           key={idx}
-                          className="aspect-[1/1.4] bg-white border border-stone-300 rounded-lg p-1 flex flex-col items-center justify-center text-[10px] font-bold text-stone-700 shadow-sm"
+                          className="aspect-[1/1.4] bg-white border border-stone-300 rounded-lg p-1 flex flex-col items-center justify-center text-[10px] font-bold text-stone-700 shadow-sm hover:border-teal-500 transition-colors"
                         >
                           <span className="font-mono text-teal-800">{tileId}</span>
                           <span className="text-[8px] text-stone-400 font-normal">ص {idx + 1}</span>
@@ -681,16 +851,17 @@ export default function StudioClientWrapper({
 
                   <Button
                     variant="amber"
-                    size="md"
+                    size="lg"
                     className="w-full"
                     onClick={() => setIsPrintModalOpen(true)}
                     leftIcon={<Printer className="w-4 h-4" />}
                   >
-                    فتح نافذة الطباعة والتحميل
+                    تجهيز وطباعة PDF مقسم
                   </Button>
                 </div>
               )}
             </div>
+            )}
           </div>
         )}
       </div>

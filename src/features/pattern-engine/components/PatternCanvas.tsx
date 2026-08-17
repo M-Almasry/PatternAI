@@ -11,14 +11,18 @@ import {
   Ruler,
   Hand,
   Crosshair,
+  HelpCircle,
 } from "lucide-react";
 import { cn } from "@/shared/utils/cn";
+import { CanvasThemeSelector, type CanvasTheme } from "./CanvasThemeSelector";
+import { KeyboardShortcutsModal } from "./KeyboardShortcutsModal";
 
 export interface PatternCanvasProps {
   draft: PatternDraft;
   visibility: SvgLayerVisibility;
   isFullscreen?: boolean;
   onToggleFullscreen?: () => void;
+  selectedPieceId?: string;
 }
 
 export function PatternCanvas({
@@ -34,6 +38,8 @@ export function PatternCanvas({
   const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
   const [mouseCoords, setMouseCoords] = useState<{ xMm: number; yMm: number } | null>(null);
   const [isSpacePressed, setIsSpacePressed] = useState(false);
+  const [theme, setTheme] = useState<CanvasTheme>("atelier");
+  const [isShortcutsOpen, setIsShortcutsOpen] = useState(false);
 
   const svgContent = renderPatternSvg(draft, visibility);
 
@@ -41,10 +47,10 @@ export function PatternCanvas({
   const handleFitToScreen = useCallback(() => {
     if (!containerRef.current) return;
     const { clientWidth, clientHeight } = containerRef.current;
-    const padding = 80;
+    const padding = 100;
     const scaleX = (clientWidth - padding) / draft.totalWidthMm;
     const scaleY = (clientHeight - padding) / draft.totalHeightMm;
-    const optimalScale = Math.min(Math.max(Math.min(scaleX, scaleY), 0.2), 1.5);
+    const optimalScale = Math.min(Math.max(Math.min(scaleX, scaleY), 0.15), 1.5);
 
     setScale(optimalScale);
     setPosition({ x: 0, y: 0 });
@@ -59,7 +65,7 @@ export function PatternCanvas({
   const handleZoomIn = () => setScale((prev) => Math.min(prev * 1.2, 5.0));
   const handleZoomOut = () => setScale((prev) => Math.max(prev / 1.2, 0.15));
 
-  // Key listeners (Space for Hand tool, ESC for fullscreen, +, -, 0)
+  // Key listeners (Space for Hand tool, ESC for fullscreen, +, -, 0, 1, ?)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
@@ -76,6 +82,8 @@ export function PatternCanvas({
         handleActualScale();
       } else if (e.key === "f" || e.key === "F") {
         onToggleFullscreen?.();
+      } else if (e.key === "?") {
+        setIsShortcutsOpen((prev) => !prev);
       }
     };
 
@@ -155,76 +163,105 @@ export function PatternCanvas({
     }
   };
 
+  // Theme container styles
+  const getThemeClass = () => {
+    switch (theme) {
+      case "blueprint":
+        return "bg-[#0b1b36] border-[#1e3a8a] text-cyan-200";
+      case "dark":
+        return "bg-stone-950 border-stone-800 text-stone-200";
+      case "atelier":
+      default:
+        return "bg-[#fbf9f6] border-stone-300 text-stone-900";
+    }
+  };
+
   return (
     <div
       className={cn(
-        "relative w-full bg-stone-950 overflow-hidden border-2 border-stone-800 shadow-2xl flex flex-col select-none transition-all duration-300",
+        "relative w-full overflow-hidden border-2 shadow-2xl flex flex-col select-none transition-all duration-300",
+        getThemeClass(),
         isFullscreen
           ? "fixed inset-0 z-50 rounded-none h-screen w-screen"
-          : "h-[680px] rounded-3xl"
+          : "h-[620px] rounded-3xl"
       )}
     >
-      {/* Top Pro CAD Header Bar */}
-      <div className="absolute top-4 right-4 z-30 flex flex-wrap items-center gap-2 bg-stone-900/95 backdrop-blur-md p-2 rounded-2xl border border-stone-700/80 shadow-2xl">
-        <button
-          type="button"
-          onClick={handleZoomIn}
-          className="p-2.5 text-stone-200 hover:text-white hover:bg-stone-800 rounded-xl transition-all min-h-[44px] min-w-[44px] flex items-center justify-center"
-          title="تكبير (+)"
-        >
-          <ZoomIn className="w-5 h-5" />
-        </button>
+      {/* Top Floating Control Bar */}
+      <div className="absolute top-4 right-4 z-30 flex flex-wrap items-center gap-2">
+        {/* Zoom & Fit Actions */}
+        <div className="flex items-center gap-1.5 bg-stone-900/95 backdrop-blur-md p-1.5 rounded-2xl border border-stone-700/80 shadow-2xl">
+          <button
+            type="button"
+            onClick={handleZoomIn}
+            className="p-2 text-stone-200 hover:text-white hover:bg-stone-800 rounded-xl transition-all min-h-[40px] min-w-[40px] flex items-center justify-center"
+            title="تكبير (+)"
+          >
+            <ZoomIn className="w-4 h-4" />
+          </button>
 
-        <button
-          type="button"
-          onClick={handleZoomOut}
-          className="p-2.5 text-stone-200 hover:text-white hover:bg-stone-800 rounded-xl transition-all min-h-[44px] min-w-[44px] flex items-center justify-center"
-          title="تصغير (-)"
-        >
-          <ZoomOut className="w-5 h-5" />
-        </button>
+          <button
+            type="button"
+            onClick={handleZoomOut}
+            className="p-2 text-stone-200 hover:text-white hover:bg-stone-800 rounded-xl transition-all min-h-[40px] min-w-[40px] flex items-center justify-center"
+            title="تصغير (-)"
+          >
+            <ZoomOut className="w-4 h-4" />
+          </button>
 
-        <div className="w-[1px] h-6 bg-stone-700 mx-1" />
+          <div className="w-[1px] h-5 bg-stone-700 mx-0.5" />
 
-        <button
-          type="button"
-          onClick={handleFitToScreen}
-          className="px-3 py-2 text-xs font-bold text-teal-400 hover:text-teal-300 hover:bg-stone-800 rounded-xl transition-all min-h-[44px] flex items-center gap-1.5"
-          title="ملاءمة الشاشة بالكامل (0)"
-        >
-          <Crosshair className="w-4 h-4" />
-          <span>ملاءمة</span>
-        </button>
+          <button
+            type="button"
+            onClick={handleFitToScreen}
+            className="px-2.5 py-1.5 text-xs font-bold text-teal-400 hover:text-teal-300 hover:bg-stone-800 rounded-xl transition-all min-h-[40px] flex items-center gap-1.5"
+            title="ملاءمة الشاشة بالكامل (0)"
+          >
+            <Crosshair className="w-3.5 h-3.5" />
+            <span>ملاءمة</span>
+          </button>
 
-        <button
-          type="button"
-          onClick={handleActualScale}
-          className="px-3 py-2 text-xs font-mono font-bold text-amber-400 hover:text-amber-300 hover:bg-stone-800 rounded-xl transition-all min-h-[44px] flex items-center gap-1.5"
-          title="مقياس 100% حقيقي (1)"
-        >
-          <span>{Math.round(scale * 100)}%</span>
-        </button>
+          <button
+            type="button"
+            onClick={handleActualScale}
+            className="px-2.5 py-1.5 text-xs font-mono font-bold text-amber-400 hover:text-amber-300 hover:bg-stone-800 rounded-xl transition-all min-h-[40px] flex items-center gap-1"
+            title="مقياس 100% حقيقي (1)"
+          >
+            <span>{Math.round(scale * 100)}%</span>
+          </button>
 
-        <div className="w-[1px] h-6 bg-stone-700 mx-1" />
+          <div className="w-[1px] h-5 bg-stone-700 mx-0.5" />
 
-        <button
-          type="button"
-          onClick={onToggleFullscreen}
-          className="p-2.5 text-stone-200 hover:text-white hover:bg-stone-800 rounded-xl transition-all min-h-[44px] min-w-[44px] flex items-center justify-center text-teal-400"
-          title={isFullscreen ? "تصغير الشاشة (F)" : "ملء الشاشة بالكامل (F)"}
-        >
-          {isFullscreen ? <Minimize2 className="w-5 h-5" /> : <Maximize2 className="w-5 h-5" />}
-        </button>
+          <button
+            type="button"
+            onClick={onToggleFullscreen}
+            className="p-2 text-stone-200 hover:text-white hover:bg-stone-800 rounded-xl transition-all min-h-[40px] min-w-[40px] flex items-center justify-center text-teal-400"
+            title={isFullscreen ? "تصغير الشاشة (F)" : "ملء الشاشة بالكامل (F)"}
+          >
+            {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setIsShortcutsOpen(true)}
+            className="p-2 text-stone-400 hover:text-stone-200 hover:bg-stone-800 rounded-xl transition-all min-h-[40px] min-w-[40px] flex items-center justify-center"
+            title="اختصارات التحكم (?)"
+          >
+            <HelpCircle className="w-4 h-4" />
+          </button>
+        </div>
+
+        {/* Canvas Theme Selector */}
+        <CanvasThemeSelector theme={theme} onChange={setTheme} />
       </div>
 
       {/* Floating Trackpad Navigation Guide (Top Left) */}
-      <div className="absolute top-4 left-4 z-30 hidden sm:flex items-center gap-2 bg-stone-900/90 backdrop-blur-md px-3.5 py-2 rounded-2xl border border-stone-700/80 text-stone-300 text-xs">
+      <div className="absolute top-4 left-4 z-30 hidden sm:flex items-center gap-2 bg-stone-900/90 backdrop-blur-md px-3.5 py-2 rounded-2xl border border-stone-700/80 text-stone-300 text-xs shadow-lg">
         <Hand className="w-4 h-4 text-amber-400" />
-        <span>إصبعين على التتش باد للتحريك • قرص بإصبعين للتكبير • مسطرة Space للسحب</span>
+        <span>إصبعين على التتش باد للتحريك • قرص للتكبير • مسطرة Space للسحب</span>
       </div>
 
       {/* Live Real-World Coordinates & Dimension HUD (Bottom Left) */}
-      <div className="absolute bottom-4 left-4 z-30 flex items-center gap-3 bg-stone-900/95 backdrop-blur-md px-4 py-2.5 rounded-2xl border border-stone-700 text-stone-300 text-xs font-mono shadow-xl">
+      <div className="absolute bottom-4 left-4 z-30 flex items-center gap-3 bg-stone-900/95 backdrop-blur-md px-4 py-2 rounded-2xl border border-stone-700 text-stone-300 text-xs font-mono shadow-xl">
         <div className="flex items-center gap-1.5 text-teal-400 font-bold">
           <Ruler className="w-4 h-4" />
           <span>الأبعاد: {draft.totalWidthMm} × {draft.totalHeightMm} مم</span>
@@ -240,7 +277,7 @@ export function PatternCanvas({
         )}
 
         <span className="text-stone-600">|</span>
-        <span className="text-stone-400 font-sans">{draft.pieces.length} قطع تفصيل</span>
+        <span className="text-stone-400 font-sans">{draft.pieces.length} أجزاء تفصيل</span>
       </div>
 
       {/* Main Interactive CAD Viewport */}
@@ -266,9 +303,19 @@ export function PatternCanvas({
             transition: isDragging ? "none" : "transform 0.05s ease-out",
           }}
           dangerouslySetInnerHTML={{ __html: svgContent }}
-          className="drop-shadow-2xl select-none pointer-events-none"
+          className={cn(
+            "select-none pointer-events-none transition-all",
+            theme === "blueprint" && "contrast-125 saturate-150",
+            theme === "atelier" ? "drop-shadow-xl" : "drop-shadow-2xl"
+          )}
         />
       </div>
+
+      {/* Keyboard Shortcuts Modal */}
+      <KeyboardShortcutsModal
+        isOpen={isShortcutsOpen}
+        onClose={() => setIsShortcutsOpen(false)}
+      />
     </div>
   );
 }
