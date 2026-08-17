@@ -103,6 +103,7 @@ export default function StudioClientWrapper({
     grainline: true,
     darts: true,
     labels: true,
+    dimensions: false,
     grid: true,
     calibrationBox: true,
   });

@@ -59,6 +59,7 @@ export interface SvgLayerVisibility {
   grainline: boolean;
   darts: boolean;
   labels: boolean;
+  dimensions?: boolean;
   grid: boolean;
   calibrationBox: boolean;
 }
