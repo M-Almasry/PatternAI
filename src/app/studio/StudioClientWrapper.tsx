@@ -9,6 +9,7 @@ import {
   PatternCanvas,
   LayerToggleBar,
   PrintSettingsModal,
+  calculateTilingGrid,
   type PatternDraft,
   type SvgLayerVisibility,
   type GarmentType,
@@ -16,8 +17,16 @@ import {
 import { Select } from "@/shared/components/Select";
 import { Input } from "@/shared/components/Input";
 import { Button } from "@/shared/components/Button";
-import { Scissors, Printer } from "lucide-react";
+import {
+  Scissors,
+  Printer,
+  Maximize2,
+  Minimize2,
+  ChevronRight,
+  ChevronLeft,
+} from "lucide-react";
 import { useToast } from "@/shared/components/Toast";
+import { cn } from "@/shared/utils/cn";
 
 export interface StudioClientWrapperProps {
   clients: ClientWithMeasurements[];
@@ -37,6 +46,10 @@ export default function StudioClientWrapper({
   const [garmentType, setGarmentType] = useState<GarmentType>(
     (initialGarment as GarmentType) || "basic-skirt"
   );
+
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+  const [activeSidebarTab, setActiveSidebarTab] = useState<"measurements" | "adjustments" | "layers" | "tiling">("measurements");
 
   // Active client measurements or fallback custom values
   const currentClient = clients.find((c) => c.id === selectedClientId);
@@ -125,6 +138,11 @@ export default function StudioClientWrapper({
     seamAllowanceMm,
   ]);
 
+  const grid = useMemo(
+    () => calculateTilingGrid(currentDraft.totalWidthMm, currentDraft.totalHeightMm, "A4", 10),
+    [currentDraft.totalWidthMm, currentDraft.totalHeightMm]
+  );
+
   const clientSelectOptions = [
     { value: "", label: "✏️ استخدام قياسات مخصصة فورية" },
     ...clients.map((c) => ({
@@ -134,233 +152,320 @@ export default function StudioClientWrapper({
   ];
 
   return (
-    <div className="space-y-6 text-right">
-      {/* Studio Header */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-stone-200 pb-5">
-        <div className="flex items-center gap-3">
+    <div className="space-y-4 text-right">
+      {/* Top Pro Studio Action Bar */}
+      <div className="bg-white p-4 rounded-3xl border-2 border-stone-200 shadow-sm flex flex-col md:flex-row items-center justify-between gap-4">
+        {/* Left Actions: Print & Fullscreen */}
+        <div className="flex items-center gap-3 w-full md:w-auto justify-between md:justify-start">
           <Button
             variant="amber"
             size="lg"
             onClick={() => setIsPrintModalOpen(true)}
             leftIcon={<Printer className="w-5 h-5" />}
           >
-            تجهيز وطباعة PDF (مقسم A4)
+            تجهيز وطباعة PDF ({grid.totalPages} صفحات A4)
+          </Button>
+
+          <Button
+            variant="outline"
+            size="md"
+            onClick={() => setIsFullscreen(!isFullscreen)}
+            leftIcon={isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+          >
+            {isFullscreen ? "شاشة عادية" : "شاشة كاملة"}
           </Button>
         </div>
 
-        <div className="flex items-center gap-3">
+        {/* Center: Garment Type Switcher */}
+        <div className="flex items-center gap-1.5 bg-stone-100 p-1.5 rounded-2xl border border-stone-200 w-full md:w-auto overflow-x-auto">
+          {[
+            { id: "basic-skirt", label: "تنورة أساسية (Skirt)" },
+            { id: "bodice-block", label: "كورساج بلوزة (Bodice)" },
+            { id: "a-line-dress", label: "فستان واسع (Dress)" },
+          ].map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => setGarmentType(item.id as GarmentType)}
+              className={cn(
+                "px-4 py-2 text-xs sm:text-sm font-bold rounded-xl transition-all whitespace-nowrap min-h-[40px]",
+                garmentType === item.id
+                  ? "bg-teal-700 text-white shadow-sm"
+                  : "text-stone-700 hover:text-stone-900 hover:bg-stone-200"
+              )}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+
+        {/* Right: Studio Title */}
+        <div className="hidden lg:flex items-center gap-3">
           <div>
-            <h1 className="text-2xl font-black text-stone-900">
-              استوديو رسم وتفصيل البترونات
-            </h1>
-            <p className="text-xs text-stone-500">
-              معاينة حية للمخطط الهندسي وتقسيم الصفحات للقص الدقيق
+            <h2 className="text-xl font-black text-stone-900 leading-tight">
+              استوديو البترونات الهندسي
+            </h2>
+            <p className="text-xs text-stone-500 font-mono">
+              CAD Pattern Drafting Studio
             </p>
           </div>
-          <div className="w-12 h-12 rounded-2xl bg-amber-100 text-amber-800 flex items-center justify-center font-bold">
-            <Scissors className="w-6 h-6" />
+          <div className="w-11 h-11 rounded-2xl bg-teal-100 text-teal-800 flex items-center justify-center font-bold">
+            <Scissors className="w-5 h-5" />
           </div>
         </div>
       </div>
 
-      {/* Main Studio Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* RIGHT SIDEBAR (4 cols): Garment Selection & Parameter Controls */}
-        <div className="lg:col-span-4 space-y-5">
-          {/* 1. Client Picker */}
-          <div className="bg-white p-5 rounded-3xl border-2 border-stone-200 shadow-sm space-y-3">
-            <h3 className="font-bold text-stone-900 text-sm border-b border-stone-100 pb-2">
-              1. اختيار الزبونة
-            </h3>
-            <Select
-              value={selectedClientId}
-              onChange={(e) => setSelectedClientId(e.target.value)}
-              options={clientSelectOptions}
-            />
+      {/* Main CAD Studio Workspace Grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start relative">
+        {/* CENTER / LEFT WORKSPACE (8 or 12 cols): High-Resolution Canvas */}
+        <div
+          className={cn(
+            "transition-all duration-300 space-y-3",
+            isSidebarOpen ? "lg:col-span-8" : "lg:col-span-12"
+          )}
+        >
+          {/* Layer Quick Bar */}
+          <div className="flex items-center justify-between gap-2">
+            <button
+              type="button"
+              onClick={() => setIsSidebarOpen(!isSidebarOpen)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-stone-200 text-xs font-bold text-stone-700 hover:bg-stone-50 shadow-sm"
+            >
+              {isSidebarOpen ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
+              <span>{isSidebarOpen ? "إخفاء لوحة الأدوات" : "إظهار لوحة الأدوات والقياسات"}</span>
+            </button>
+
+            <LayerToggleBar visibility={layers} onChange={setLayers} />
           </div>
 
-          {/* 2. Garment Type Picker */}
-          <div className="bg-white p-5 rounded-3xl border-2 border-stone-200 shadow-sm space-y-3">
-            <h3 className="font-bold text-stone-900 text-sm border-b border-stone-100 pb-2">
-              2. نوع القطعة المراد تفصيلها
-            </h3>
-            <div className="grid grid-cols-1 gap-2">
-              {[
-                {
-                  id: "basic-skirt",
-                  title: "تنورة أساسية (مستقيمة أو A-Line)",
-                  desc: "الأمام على ثنية + الخلف قطعتين للسحاب مع بنس",
-                },
-                {
-                  id: "bodice-block",
-                  title: "الكورساج / البلوزة الأساسية",
-                  desc: "جذع أمامي وخلفي مع بنس الصدر والخصر",
-                },
-                {
-                  id: "a-line-dress",
-                  title: "فستان واسع كلاسيكي (A-Line)",
-                  desc: "فستان كامل من الكتف حتى الحاشية",
-                },
-              ].map((item) => {
-                const isSelected = garmentType === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => setGarmentType(item.id as GarmentType)}
-                    className={`p-3.5 rounded-2xl border-2 transition-all text-right ${
-                      isSelected
-                        ? "border-teal-700 bg-teal-50/70 text-teal-950 font-bold"
-                        : "border-stone-200 hover:border-stone-300 text-stone-700 bg-white"
-                    }`}
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs text-stone-500 font-normal">
-                        {item.desc}
-                      </span>
-                      <span className="text-sm font-black">{item.title}</span>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
+          {/* Interactive Pro Canvas */}
+          <PatternCanvas
+            draft={currentDraft}
+            visibility={layers}
+            isFullscreen={isFullscreen}
+            onToggleFullscreen={() => setIsFullscreen(!isFullscreen)}
+          />
+        </div>
 
-          {/* 3. Dynamic Measurement Parameters */}
-          <div className="bg-white p-5 rounded-3xl border-2 border-stone-200 shadow-sm space-y-4">
-            <div className="flex items-center justify-between border-b border-stone-100 pb-2">
-              <span className="text-xs text-stone-500">تعديل فوري للبترون</span>
-              <h3 className="font-bold text-stone-900 text-sm">
-                3. المقاسات والتوسيعات
-              </h3>
+        {/* FAR RIGHT DOCK (4 cols): Pro Tools, Measurements & Tiling Map */}
+        {isSidebarOpen && (
+          <div className="lg:col-span-4 bg-white rounded-3xl border-2 border-stone-200 shadow-sm overflow-hidden sticky top-24 space-y-4">
+            {/* Dock Tab Selector */}
+            <div className="grid grid-cols-3 bg-stone-100 p-1.5 border-b border-stone-200 text-center text-xs font-bold">
+              <button
+                type="button"
+                onClick={() => setActiveSidebarTab("measurements")}
+                className={cn(
+                  "py-2.5 px-2 rounded-xl transition-all min-h-[40px]",
+                  activeSidebarTab === "measurements"
+                    ? "bg-white text-teal-900 shadow-sm font-black"
+                    : "text-stone-600 hover:text-stone-900"
+                )}
+              >
+                القياسات والزبونة
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setActiveSidebarTab("adjustments")}
+                className={cn(
+                  "py-2.5 px-2 rounded-xl transition-all min-h-[40px]",
+                  activeSidebarTab === "adjustments"
+                    ? "bg-white text-teal-900 shadow-sm font-black"
+                    : "text-stone-600 hover:text-stone-900"
+                )}
+              >
+                خيارات القصة
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setActiveSidebarTab("tiling")}
+                className={cn(
+                  "py-2.5 px-2 rounded-xl transition-all min-h-[40px]",
+                  activeSidebarTab === "tiling"
+                    ? "bg-white text-teal-900 shadow-sm font-black"
+                    : "text-stone-600 hover:text-stone-900"
+                )}
+              >
+                خريطة A4 ({grid.totalPages})
+              </button>
             </div>
 
-            <div className="space-y-3">
-              {(garmentType === "bodice-block" || garmentType === "a-line-dress") && (
-                <>
-                  <Input
-                    label="محيط الصدر"
-                    type="number"
-                    step="0.5"
-                    unit="سم"
-                    value={bust}
-                    onChange={(e) => setBust(parseFloat(e.target.value) || 0)}
-                  />
-                  <Input
-                    label="عرض الكتفين"
-                    type="number"
-                    step="0.5"
-                    unit="سم"
-                    value={shoulder}
-                    onChange={(e) => setShoulder(parseFloat(e.target.value) || 0)}
-                  />
-                  <Input
-                    label="طول الظهر"
-                    type="number"
-                    step="0.5"
-                    unit="سم"
-                    value={backLength}
-                    onChange={(e) => setBackLength(parseFloat(e.target.value) || 0)}
-                  />
-                </>
-              )}
-
-              <Input
-                label="محيط الخصر"
-                type="number"
-                step="0.5"
-                unit="سم"
-                value={waist}
-                onChange={(e) => setWaist(parseFloat(e.target.value) || 0)}
-              />
-
-              {(garmentType === "basic-skirt" || garmentType === "a-line-dress") && (
-                <Input
-                  label="محيط الأرداف / الورك"
-                  type="number"
-                  step="0.5"
-                  unit="سم"
-                  value={hips}
-                  onChange={(e) => setHips(parseFloat(e.target.value) || 0)}
-                />
-              )}
-
-              {garmentType === "basic-skirt" && (
-                <>
-                  <Input
-                    label="طول التنورة المرغوب"
-                    type="number"
-                    step="0.5"
-                    unit="سم"
-                    value={skirtLength}
-                    onChange={(e) => setSkirtLength(parseFloat(e.target.value) || 0)}
-                  />
+            <div className="p-5 space-y-4 max-h-[calc(100vh-250px)] overflow-y-auto">
+              {/* TAB 1: Client & Measurements */}
+              {activeSidebarTab === "measurements" && (
+                <div className="space-y-4 animate-in fade-in">
                   <Select
-                    label="شكل واتساع القصة"
-                    value={flareAngle.toString()}
-                    onChange={(e) => setFlareAngle(parseInt(e.target.value) || 0)}
+                    label="اختيار زبونة مسجلة"
+                    value={selectedClientId}
+                    onChange={(e) => setSelectedClientId(e.target.value)}
+                    options={clientSelectOptions}
+                  />
+
+                  <div className="border-t border-stone-100 pt-3 space-y-3">
+                    <h4 className="text-xs font-bold text-stone-500">
+                      تعديل قياسات القطعة الحالية:
+                    </h4>
+
+                    {(garmentType === "bodice-block" || garmentType === "a-line-dress") && (
+                      <>
+                        <Input
+                          label="محيط الصدر"
+                          type="number"
+                          step="0.5"
+                          unit="سم"
+                          value={bust}
+                          onChange={(e) => setBust(parseFloat(e.target.value) || 0)}
+                        />
+                        <Input
+                          label="عرض الكتفين"
+                          type="number"
+                          step="0.5"
+                          unit="سم"
+                          value={shoulder}
+                          onChange={(e) => setShoulder(parseFloat(e.target.value) || 0)}
+                        />
+                        <Input
+                          label="طول الظهر"
+                          type="number"
+                          step="0.5"
+                          unit="سم"
+                          value={backLength}
+                          onChange={(e) => setBackLength(parseFloat(e.target.value) || 0)}
+                        />
+                      </>
+                    )}
+
+                    <Input
+                      label="محيط الخصر"
+                      type="number"
+                      step="0.5"
+                      unit="سم"
+                      value={waist}
+                      onChange={(e) => setWaist(parseFloat(e.target.value) || 0)}
+                    />
+
+                    {(garmentType === "basic-skirt" || garmentType === "a-line-dress") && (
+                      <Input
+                        label="محيط الأرداف / الورك"
+                        type="number"
+                        step="0.5"
+                        unit="سم"
+                        value={hips}
+                        onChange={(e) => setHips(parseFloat(e.target.value) || 0)}
+                      />
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* TAB 2: Fit & Flare Adjustments */}
+              {activeSidebarTab === "adjustments" && (
+                <div className="space-y-4 animate-in fade-in">
+                  {garmentType === "basic-skirt" && (
+                    <>
+                      <Input
+                        label="طول التنورة الكلي"
+                        type="number"
+                        step="0.5"
+                        unit="سم"
+                        value={skirtLength}
+                        onChange={(e) => setSkirtLength(parseFloat(e.target.value) || 0)}
+                      />
+                      <Select
+                        label="اتساع القصة (A-Line)"
+                        value={flareAngle.toString()}
+                        onChange={(e) => setFlareAngle(parseInt(e.target.value) || 0)}
+                        options={[
+                          { value: "0", label: "مستقيمة تماماً (Straight)" },
+                          { value: "5", label: "اتساع خفيف (5 درجات)" },
+                          { value: "10", label: "اتساع متوسط واسع (10 درجات)" },
+                        ]}
+                      />
+                    </>
+                  )}
+
+                  {garmentType === "a-line-dress" && (
+                    <Input
+                      label="طول الفستان الإجمالي"
+                      type="number"
+                      step="0.5"
+                      unit="سم"
+                      value={dressLength}
+                      onChange={(e) => setDressLength(parseFloat(e.target.value) || 0)}
+                    />
+                  )}
+
+                  <Select
+                    label="عرض هامش الخياطة (Seam Allowance)"
+                    value={seamAllowanceMm.toString()}
+                    onChange={(e) => setSeamAllowanceMm(parseInt(e.target.value) || 15)}
                     options={[
-                      { value: "0", label: "مستقيمة تماماً (Straight Skirt)" },
-                      { value: "5", label: "اتساع خفيف A-Line (5 درجات)" },
-                      { value: "10", label: "اتساع متوسط واسع (10 درجات)" },
+                      { value: "10", label: "1.0 سم (للحواف النظيفة والمطاط)" },
+                      { value: "15", label: "1.5 سم (القياسي المعتمد للخياطة)" },
+                      { value: "20", label: "2.0 سم (هامش عريض للتعديلات)" },
                     ]}
                   />
-                </>
+
+                  <div className="p-3.5 bg-amber-50 rounded-2xl border border-amber-200 text-xs text-amber-900 leading-relaxed">
+                    💡 <strong>نصيحة للخياطة:</strong> يتم رسم البنس وتوزيع التوسيعات تلقائياً بمعادلات هندسية تطابق الفارق بين مقاس الصدر والخصر والورك بدقة.
+                  </div>
+                </div>
               )}
 
-              {garmentType === "a-line-dress" && (
-                <Input
-                  label="طول الفستان الإجمالي"
-                  type="number"
-                  step="0.5"
-                  unit="سم"
-                  value={dressLength}
-                  onChange={(e) => setDressLength(parseFloat(e.target.value) || 0)}
-                />
+              {/* TAB 3: Tiling Map Preview */}
+              {activeSidebarTab === "tiling" && (
+                <div className="space-y-4 animate-in fade-in">
+                  <div className="p-3 bg-stone-100 rounded-2xl text-center space-y-1">
+                    <span className="text-xs text-stone-500 font-medium">مخطط تقسيم الورق:</span>
+                    <p className="font-bold text-teal-900 text-sm">
+                      {grid.columns} أعمدة × {grid.rows} صفوف ({grid.totalPages} صفحات A4)
+                    </p>
+                  </div>
+
+                  {/* Visual Grid Map */}
+                  <div
+                    className="grid gap-1.5 p-3 bg-stone-200/70 rounded-2xl border border-stone-300"
+                    style={{
+                      gridTemplateColumns: `repeat(${grid.columns}, minmax(0, 1fr))`,
+                    }}
+                  >
+                    {Array.from({ length: grid.totalPages }).map((_, idx) => {
+                      const r = Math.floor(idx / grid.columns);
+                      const c = idx % grid.columns;
+                      const rowLetter = ["A", "B", "C", "D", "E", "F"][r] || `R${r + 1}`;
+                      const tileId = `${rowLetter}${c + 1}`;
+
+                      return (
+                        <div
+                          key={idx}
+                          className="aspect-[1/1.4] bg-white border border-stone-300 rounded-lg p-1 flex flex-col items-center justify-center text-[10px] font-bold text-stone-700 shadow-sm"
+                        >
+                          <span className="font-mono text-teal-800">{tileId}</span>
+                          <span className="text-[8px] text-stone-400 font-normal">ص {idx + 1}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  <Button
+                    variant="amber"
+                    size="md"
+                    className="w-full"
+                    onClick={() => setIsPrintModalOpen(true)}
+                    leftIcon={<Printer className="w-4 h-4" />}
+                  >
+                    فتح نافذة الطباعة والتحميل
+                  </Button>
+                </div>
               )}
-
-              <Select
-                label="عرض هامش الخياطة (Seam Allowance)"
-                value={seamAllowanceMm.toString()}
-                onChange={(e) => setSeamAllowanceMm(parseInt(e.target.value) || 15)}
-                options={[
-                  { value: "10", label: "1.0 سم (للحواف النظيفة والمطاط)" },
-                  { value: "15", label: "1.5 سم (القياسي المعتمد للخياطة)" },
-                  { value: "20", label: "2.0 سم (هامش عريض للتعديلات)" },
-                ]}
-              />
             </div>
           </div>
-        </div>
-
-        {/* LEFT CANVAS (8 cols): Interactive Pattern Viewport */}
-        <div className="lg:col-span-8 space-y-4">
-          {/* Layer Control Bar */}
-          <LayerToggleBar visibility={layers} onChange={setLayers} />
-
-          {/* SVG Canvas Viewport */}
-          <PatternCanvas draft={currentDraft} visibility={layers} />
-
-          {/* Bottom Quick Help Info */}
-          <div className="bg-white p-4 rounded-2xl border border-stone-200 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-stone-500">
-            <div className="flex items-center gap-2">
-              <span className="font-bold text-stone-900">
-                {currentDraft.title}
-              </span>
-              <span>•</span>
-              <span>الأبعاد الحقيقية: {currentDraft.totalWidthMm / 10} × {currentDraft.totalHeightMm / 10} سم</span>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <span className="bg-teal-50 text-teal-800 font-bold px-2 py-1 rounded-md border border-teal-200">
-                جاهز للطباعة بدقة 100%
-              </span>
-            </div>
-          </div>
-        </div>
+        )}
       </div>
 
-      {/* Print & PDF Tiling Settings Modal */}
+      {/* Print Settings Modal */}
       <PrintSettingsModal
         isOpen={isPrintModalOpen}
         onClose={() => setIsPrintModalOpen(false)}
