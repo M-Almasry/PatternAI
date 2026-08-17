@@ -1,0 +1,247 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 580" width="100%" height="100%" fill="none">
+  <defs>
+    <linearGradient id="archBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#041814"/>
+      <stop offset="50%" stop-color="#082822"/>
+      <stop offset="100%" stop-color="#031410"/>
+    </linearGradient>
+
+    <linearGradient id="cardGradDark" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0f2e28" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#061d19" stop-opacity="0.95"/>
+    </linearGradient>
+
+    <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#f59e0b"/>
+      <stop offset="100%" stop-color="#fbbf24"/>
+    </linearGradient>
+
+    <linearGradient id="tealGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#0d9488"/>
+      <stop offset="100%" stop-color="#14b8a6"/>
+    </linearGradient>
+
+    <linearGradient id="cyanLine" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#06b6d4"/>
+      <stop offset="100%" stop-color="#2dd4bf"/>
+    </linearGradient>
+
+    <pattern id="archGrid" width="30" height="30" patternUnits="userSpaceOnUse">
+      <path d="M 30 0 L 0 0 0 30" fill="none" stroke="#14b8a6" stroke-width="0.5" stroke-opacity="0.1"/>
+    </pattern>
+
+    <filter id="cardShadow" x="-10%" y="-10%" width="120%" height="120%">
+      <feDropShadow dx="0" dy="6" stdDeviation="12" flood-color="#000000" flood-opacity="0.6"/>
+    </filter>
+  </defs>
+
+  <style>
+    .title { font-family: 'Segoe UI', system-ui, sans-serif; font-weight: 800; }
+    .ar-font { font-family: 'Tajawal', 'Segoe UI', sans-serif; }
+    .mono { font-family: 'SF Mono', 'Courier New', monospace; }
+  </style>
+
+  <!-- Background -->
+  <rect width="1100" height="580" rx="20" fill="url(#archBg)"/>
+  <rect width="1100" height="580" rx="20" fill="url(#archGrid)"/>
+  <rect x="1" y="1" width="1098" height="578" rx="19" fill="none" stroke="#14b8a6" stroke-width="1.2" stroke-opacity="0.25"/>
+
+  <!-- Diagram Title Header -->
+  <g transform="translate(50, 45)">
+    <text x="0" y="0" fill="#ffffff" font-size="24" class="title">PatternAI Pipeline &amp; System Architecture</text>
+    <text x="0" y="24" fill="#5eead4" font-size="14" class="ar-font">المعمارية البرمجية المستقلة وتدفق البيانات من تحليل الموديل إلى طباعة البترون</text>
+  </g>
+
+  <!-- Step 1: Input Ingestion Card -->
+  <g transform="translate(50, 110)" filter="url(#cardShadow)">
+    <rect width="220" height="380" rx="16" fill="url(#cardGradDark)" stroke="#14b8a6" stroke-width="1.2" stroke-opacity="0.4"/>
+    
+    <!-- Header -->
+    <rect width="220" height="54" rx="16" fill="#0d3d34"/>
+    <circle cx="28" cy="27" r="14" fill="#042f2e" stroke="#2dd4bf" stroke-width="1"/>
+    <text x="28" y="32" fill="#5eead4" font-size="14" text-anchor="middle">1</text>
+    <text x="50" y="24" fill="#ffffff" font-size="14" font-weight="700" class="ar-font">المدخلات والمقاييس</text>
+    <text x="50" y="42" fill="#99f6e4" font-size="10" class="mono">INPUT &amp; CLIENTS</text>
+
+    <!-- Sub-elements -->
+    <g transform="translate(15, 75)">
+      <!-- Item 1 -->
+      <rect width="190" height="60" rx="10" fill="#031d18" stroke="#134e4a" stroke-width="1"/>
+      <text x="12" y="22" fill="#fef08a" font-size="12" font-weight="700" class="ar-font">📸 صور الموديل (Multi-View)</text>
+      <text x="12" y="42" fill="#94a3b8" font-size="10" class="ar-font">رفع حتى 3 صور (أمام، خلف، تفاصيل)</text>
+
+      <!-- Item 2 -->
+      <g transform="translate(0, 72)">
+        <rect width="190" height="74" rx="10" fill="#031d18" stroke="#134e4a" stroke-width="1"/>
+        <text x="12" y="22" fill="#5eead4" font-size="12" font-weight="700" class="ar-font">👗 مانيكان تفاعلي (16+ قياس)</text>
+        <text x="12" y="42" fill="#94a3b8" font-size="10" class="ar-font">الصدر، الخصر، الأرداف، الأكمام</text>
+        <text x="12" y="60" fill="#64748b" font-size="9" class="mono">Autosave to LocalStorage</text>
+      </g>
+
+      <!-- Item 3 -->
+      <g transform="translate(0, 158)">
+        <rect width="190" height="60" rx="10" fill="#031d18" stroke="#134e4a" stroke-width="1"/>
+        <text x="12" y="22" fill="#fcd34d" font-size="12" font-weight="700" class="ar-font">🧵 خيارات القماش والتوسيع</text>
+        <text x="12" y="42" fill="#94a3b8" font-size="10" class="ar-font">قماش منسوج/مطاط + نسبة الراحة</text>
+      </g>
+
+      <!-- Item 4 -->
+      <g transform="translate(0, 230)">
+        <rect width="190" height="52" rx="10" fill="#082822" stroke="#14b8a6" stroke-width="1" stroke-dasharray="3 3"/>
+        <text x="12" y="22" fill="#38bdf8" font-size="11" font-weight="700" class="mono">Feature: src/features/clients</text>
+        <text x="12" y="40" fill="#64748b" font-size="9" class="mono">Zod Validated Schemas</text>
+      </g>
+    </g>
+  </g>
+
+  <!-- Arrow 1 -> 2 -->
+  <g transform="translate(275, 290)">
+    <line x1="0" y1="0" x2="30" y2="0" stroke="url(#cyanLine)" stroke-width="3"/>
+    <polygon points="35,0 24,-5 24,5" fill="#2dd4bf"/>
+  </g>
+
+  <!-- Step 2: AI Vision Intelligence Card -->
+  <g transform="translate(310, 110)" filter="url(#cardShadow)">
+    <rect width="220" height="380" rx="16" fill="url(#cardGradDark)" stroke="#f59e0b" stroke-width="1.2" stroke-opacity="0.4"/>
+    
+    <!-- Header -->
+    <rect width="220" height="54" rx="16" fill="#451a03"/>
+    <circle cx="28" cy="27" r="14" fill="#291202" stroke="#f59e0b" stroke-width="1"/>
+    <text x="28" y="32" fill="#fcd34d" font-size="14" text-anchor="middle">2</text>
+    <text x="50" y="24" fill="#ffffff" font-size="14" font-weight="700" class="ar-font">تحليل الذكاء الاصطناعي</text>
+    <text x="50" y="42" fill="#fcd34d" font-size="10" class="mono">GEMINI VISION AI</text>
+
+    <!-- Sub-elements -->
+    <g transform="translate(15, 75)">
+      <!-- Item 1 -->
+      <rect width="190" height="60" rx="10" fill="#1c0e05" stroke="#78350f" stroke-width="1"/>
+      <text x="12" y="22" fill="#fcd34d" font-size="12" font-weight="700" class="ar-font">✨ Gemini 1.5/2.0 Vision</text>
+      <text x="12" y="42" fill="#cbd5e1" font-size="10" class="ar-font">استخراج خطوط القص وتفاصيل الموديل</text>
+
+      <!-- Item 2 -->
+      <g transform="translate(0, 72)">
+        <rect width="190" height="74" rx="10" fill="#1c0e05" stroke="#78350f" stroke-width="1"/>
+        <text x="12" y="22" fill="#fcd34d" font-size="12" font-weight="700" class="ar-font">🔍 استخراج المعالم (Attributes)</text>
+        <text x="12" y="42" fill="#cbd5e1" font-size="10" class="ar-font">الياقة، نوع الكم، الخصر، الطول</text>
+        <text x="12" y="60" fill="#64748b" font-size="9" class="mono">JSON Schema Enforcement</text>
+      </g>
+
+      <!-- Item 3 -->
+      <g transform="translate(0, 158)">
+        <rect width="190" height="60" rx="10" fill="#1c0e05" stroke="#78350f" stroke-width="1"/>
+        <text x="12" y="22" fill="#fcd34d" font-size="12" font-weight="700" class="ar-font">⚖️ مطابقة ومراجعة (Side-by-Side)</text>
+        <text x="12" y="42" fill="#cbd5e1" font-size="10" class="ar-font">مقارنة الصورة مع التعديل الفوري</text>
+      </g>
+
+      <!-- Item 4 -->
+      <g transform="translate(0, 230)">
+        <rect width="190" height="52" rx="10" fill="#2d1607" stroke="#f59e0b" stroke-width="1" stroke-dasharray="3 3"/>
+        <text x="12" y="22" fill="#fde68a" font-size="11" font-weight="700" class="mono">Feature: src/features/ai-vision</text>
+        <text x="12" y="40" fill="#94a3b8" font-size="9" class="mono">Auto-Tuning with History Log</text>
+      </g>
+    </g>
+  </g>
+
+  <!-- Arrow 2 -> 3 -->
+  <g transform="translate(535, 290)">
+    <line x1="0" y1="0" x2="30" y2="0" stroke="url(#cyanLine)" stroke-width="3"/>
+    <polygon points="35,0 24,-5 24,5" fill="#2dd4bf"/>
+  </g>
+
+  <!-- Step 3: Parametric CAD Pattern Engine -->
+  <g transform="translate(570, 110)" filter="url(#cardShadow)">
+    <rect width="220" height="380" rx="16" fill="url(#cardGradDark)" stroke="#14b8a6" stroke-width="1.2" stroke-opacity="0.4"/>
+    
+    <!-- Header -->
+    <rect width="220" height="54" rx="16" fill="#0d3d34"/>
+    <circle cx="28" cy="27" r="14" fill="#042f2e" stroke="#2dd4bf" stroke-width="1"/>
+    <text x="28" y="32" fill="#5eead4" font-size="14" text-anchor="middle">3</text>
+    <text x="50" y="24" fill="#ffffff" font-size="14" font-weight="700" class="ar-font">محرك البترون الهندسي</text>
+    <text x="50" y="42" fill="#99f6e4" font-size="10" class="mono">PARAMETRIC CAD</text>
+
+    <!-- Sub-elements -->
+    <g transform="translate(15, 75)">
+      <!-- Item 1 -->
+      <rect width="190" height="60" rx="10" fill="#031d18" stroke="#134e4a" stroke-width="1"/>
+      <text x="12" y="22" fill="#5eead4" font-size="12" font-weight="700" class="ar-font">📐 12 خوارزمية تفصيل دقيقة</text>
+      <text x="12" y="42" fill="#94a3b8" font-size="10" class="ar-font">فساتين، تنانير، أكمام، عبايات، كلوش</text>
+
+      <!-- Item 2 -->
+      <g transform="translate(0, 72)">
+        <rect width="190" height="74" rx="10" fill="#031d18" stroke="#134e4a" stroke-width="1"/>
+        <text x="12" y="22" fill="#5eead4" font-size="12" font-weight="700" class="ar-font">⚙️ حسابات البنس وسماح الخياطة</text>
+        <text x="12" y="42" fill="#94a3b8" font-size="10" class="ar-font">Seam Allowance (0.5 - 2.5cm)</text>
+        <text x="12" y="60" fill="#64748b" font-size="9" class="mono">Notches, Grainlines &amp; Labels</text>
+      </g>
+
+      <!-- Item 3 -->
+      <g transform="translate(0, 158)">
+        <rect width="190" height="60" rx="10" fill="#031d18" stroke="#134e4a" stroke-width="1"/>
+        <text x="12" y="22" fill="#5eead4" font-size="12" font-weight="700" class="ar-font">🎨 لوحة كانفاس تفاعلية (Studio)</text>
+        <text x="12" y="42" fill="#94a3b8" font-size="10" class="ar-font">تكبير وتصغير (Zoom/Pan) وسمات</text>
+      </g>
+
+      <!-- Item 4 -->
+      <g transform="translate(0, 230)">
+        <rect width="190" height="52" rx="10" fill="#082822" stroke="#14b8a6" stroke-width="1" stroke-dasharray="3 3"/>
+        <text x="12" y="22" fill="#38bdf8" font-size="11" font-weight="700" class="mono">Feature: pattern-engine</text>
+        <text x="12" y="40" fill="#64748b" font-size="9" class="mono">FreeSewing-grade Math Geometry</text>
+      </g>
+    </g>
+  </g>
+
+  <!-- Arrow 3 -> 4 -->
+  <g transform="translate(795, 290)">
+    <line x1="0" y1="0" x2="30" y2="0" stroke="url(#cyanLine)" stroke-width="3"/>
+    <polygon points="35,0 24,-5 24,5" fill="#2dd4bf"/>
+  </g>
+
+  <!-- Step 4: Multi-Page Tiling & Export -->
+  <g transform="translate(830, 110)" filter="url(#cardShadow)">
+    <rect width="220" height="380" rx="16" fill="url(#cardGradDark)" stroke="#22c55e" stroke-width="1.2" stroke-opacity="0.4"/>
+    
+    <!-- Header -->
+    <rect width="220" height="54" rx="16" fill="#052e16"/>
+    <circle cx="28" cy="27" r="14" fill="#022c22" stroke="#22c55e" stroke-width="1"/>
+    <text x="28" y="32" fill="#86efac" font-size="14" text-anchor="middle">4</text>
+    <text x="50" y="24" fill="#ffffff" font-size="14" font-weight="700" class="ar-font">الطباعة والتصدير</text>
+    <text x="50" y="42" fill="#86efac" font-size="10" class="mono">A4/A0 PDF TILING</text>
+
+    <!-- Sub-elements -->
+    <g transform="translate(15, 75)">
+      <!-- Item 1 -->
+      <rect width="190" height="60" rx="10" fill="#021c0e" stroke="#166534" stroke-width="1"/>
+      <text x="12" y="22" fill="#86efac" font-size="12" font-weight="700" class="ar-font">📄 تقسيم ذكي لصفحات A4</text>
+      <text x="12" y="42" fill="#cbd5e1" font-size="10" class="ar-font">تجميع سهل بشبكة الصفوف والأعمدة</text>
+
+      <!-- Item 2 -->
+      <g transform="translate(0, 72)">
+        <rect width="190" height="74" rx="10" fill="#021c0e" stroke="#166534" stroke-width="1"/>
+        <text x="12" y="22" fill="#86efac" font-size="12" font-weight="700" class="ar-font">🎯 علامات محاذاة + مربع 5×5 سم</text>
+        <text x="12" y="42" fill="#cbd5e1" font-size="10" class="ar-font">Registration Marks &amp; Calibration</text>
+        <text x="12" y="60" fill="#64748b" font-size="9" class="mono">100% Zero-Loss Real Scale</text>
+      </g>
+
+      <!-- Item 3 -->
+      <g transform="translate(0, 158)">
+        <rect width="190" height="60" rx="10" fill="#021c0e" stroke="#166534" stroke-width="1"/>
+        <text x="12" y="22" fill="#86efac" font-size="12" font-weight="700" class="ar-font">📥 تصدير متعدد الصيغ</text>
+        <text x="12" y="42" fill="#cbd5e1" font-size="10" class="ar-font">PDF (A4 / A0) + SVG + Print Preview</text>
+      </g>
+
+      <!-- Item 4 -->
+      <g transform="translate(0, 230)">
+        <rect width="190" height="52" rx="10" fill="#06321b" stroke="#22c55e" stroke-width="1" stroke-dasharray="3 3"/>
+        <text x="12" y="22" fill="#86efac" font-size="11" font-weight="700" class="mono">Service: pdfTiler.ts</text>
+        <text x="12" y="40" fill="#64748b" font-size="9" class="mono">jsPDF High Resolution Render</text>
+      </g>
+    </g>
+  </g>
+
+  <!-- Bottom Architecture Standards Bar -->
+  <g transform="translate(50, 515)">
+    <rect width="1000" height="42" rx="12" fill="#031d18" stroke="#134e4a" stroke-width="1"/>
+    <text x="25" y="26" fill="#f59e0b" font-size="12" font-weight="700" class="ar-font">✨ القواعد المعمارية الصارمة:</text>
+    <text x="210" y="26" fill="#cbd5e1" font-size="11" class="ar-font">حدود ميزات صارمة (Strict Boundaries) • منع أي Any (Zero-Any TS) • تصميم مخصص للوالدة ومصممي الأزياء (Touch ≥ 48px) • حفظ فوري</text>
+  </g>
+</svg>

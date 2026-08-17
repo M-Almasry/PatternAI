@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 240" width="100%" height="100%" fill="none">
+  <defs>
+    <linearGradient id="mBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#021714"/>
+      <stop offset="100%" stop-color="#072b24"/>
+    </linearGradient>
+
+    <linearGradient id="cardGradMetric" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0e3831"/>
+      <stop offset="100%" stop-color="#06211c"/>
+    </linearGradient>
+  </defs>
+
+  <style>
+    .title { font-family: 'Segoe UI', system-ui, sans-serif; font-weight: 800; }
+    .ar-font { font-family: 'Tajawal', 'Segoe UI', sans-serif; }
+    .mono { font-family: 'SF Mono', 'Courier New', monospace; }
+  </style>
+
+  <!-- Background -->
+  <rect width="1100" height="240" rx="20" fill="url(#mBg)"/>
+  <rect x="1" y="1" width="1098" height="238" rx="19" fill="none" stroke="#14b8a6" stroke-width="1.2" stroke-opacity="0.3"/>
+
+  <!-- 4 Pillars -->
+  <!-- 1. Accuracy Metric -->
+  <g transform="translate(35, 30)">
+    <rect width="235" height="180" rx="16" fill="url(#cardGradMetric)" stroke="#14b8a6" stroke-width="1" stroke-opacity="0.4"/>
+    <circle cx="36" cy="38" r="16" fill="#134e4a"/>
+    <text x="36" y="44" font-size="16" text-anchor="middle">🎯</text>
+    <text x="28" y="90" fill="#2dd4bf" font-size="28" font-weight="900" class="mono">100%</text>
+    <text x="28" y="115" fill="#ffffff" font-size="14" font-weight="700" class="ar-font">دقة مقاس 1:1 هندسية</text>
+    <text x="28" y="140" fill="#94a3b8" font-size="11" class="ar-font">معايرة دقيقة بمربع 5×5 سم وعلامات محاذاة حواف تمنع أي تشوه بالطباعة</text>
+  </g>
+
+  <!-- 2. AI Decomp -->
+  <g transform="translate(295, 30)">
+    <rect width="235" height="180" rx="16" fill="url(#cardGradMetric)" stroke="#f59e0b" stroke-width="1" stroke-opacity="0.4"/>
+    <circle cx="36" cy="38" r="16" fill="#78350f"/>
+    <text x="36" y="44" font-size="16" text-anchor="middle">⚡</text>
+    <text x="28" y="90" fill="#fcd34d" font-size="28" font-weight="900" class="mono">&lt; 3 Sec</text>
+    <text x="28" y="115" fill="#ffffff" font-size="14" font-weight="700" class="ar-font">تحليل الموديل الفوري</text>
+    <text x="28" y="140" fill="#94a3b8" font-size="11" class="ar-font">استخراج تلقائي لكافة خطوط البترون والتفاصيل عبر Gemini Structured AI</text>
+  </g>
+
+  <!-- 3. Touch UX Pro Max -->
+  <g transform="translate(555, 30)">
+    <rect width="235" height="180" rx="16" fill="url(#cardGradMetric)" stroke="#14b8a6" stroke-width="1" stroke-opacity="0.4"/>
+    <circle cx="36" cy="38" r="16" fill="#134e4a"/>
+    <text x="36" y="44" font-size="16" text-anchor="middle">👆</text>
+    <text x="28" y="90" fill="#2dd4bf" font-size="28" font-weight="900" class="mono">≥ 48px</text>
+    <text x="28" y="115" fill="#ffffff" font-size="14" font-weight="700" class="ar-font">واجهة لمس مريحة (UX)</text>
+    <text x="28" y="140" fill="#94a3b8" font-size="11" class="ar-font">مصممة خصيصاً للوالدة ومصممي الأزياء بأزرار كبيرة وخط عربي عريض واضح</text>
+  </g>
+
+  <!-- 4. Zero Data Loss -->
+  <g transform="translate(815, 30)">
+    <rect width="235" height="180" rx="16" fill="url(#cardGradMetric)" stroke="#22c55e" stroke-width="1" stroke-opacity="0.4"/>
+    <circle cx="36" cy="38" r="16" fill="#064e3b"/>
+    <text x="36" y="44" font-size="16" text-anchor="middle">💾</text>
+    <text x="28" y="90" fill="#86efac" font-size="28" font-weight="900" class="mono">0% Loss</text>
+    <text x="28" y="115" fill="#ffffff" font-size="14" font-weight="700" class="ar-font">حفظ تلقائي لحظي</text>
+    <text x="28" y="140" fill="#94a3b8" font-size="11" class="ar-font">حفظ مسودات الزبائن والقياسات محلياً وفورياً لمنع أي ضياع في البيانات</text>
+  </g>
+</svg>

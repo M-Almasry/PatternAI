@@ -1,0 +1,160 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 480" width="100%" height="100%" fill="none">
+  <defs>
+    <linearGradient id="gBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#031613"/>
+      <stop offset="100%" stop-color="#082923"/>
+    </linearGradient>
+
+    <linearGradient id="itemGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0d352e"/>
+      <stop offset="100%" stop-color="#061c18"/>
+    </linearGradient>
+
+    <pattern id="dotPattern" width="20" height="20" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1" fill="#14b8a6" fill-opacity="0.15"/>
+    </pattern>
+  </defs>
+
+  <style>
+    .title { font-family: 'Segoe UI', system-ui, sans-serif; font-weight: 800; }
+    .ar-font { font-family: 'Tajawal', 'Segoe UI', sans-serif; }
+    .mono { font-family: 'SF Mono', 'Courier New', monospace; }
+  </style>
+
+  <!-- Background -->
+  <rect width="1100" height="480" rx="20" fill="url(#gBg)"/>
+  <rect width="1100" height="480" rx="20" fill="url(#dotPattern)"/>
+  <rect x="1" y="1" width="1098" height="478" rx="19" fill="none" stroke="#14b8a6" stroke-width="1.2" stroke-opacity="0.3"/>
+
+  <!-- Title Header -->
+  <g transform="translate(50, 42)">
+    <text x="0" y="0" fill="#ffffff" font-size="22" class="title">Supported Parametric Pattern Modules</text>
+    <text x="0" y="22" fill="#5eead4" font-size="13" class="ar-font">12 خوارزمية تفصيل هندسية متكاملة تدعم جميع أنواع الأزياء والتصاميم النسائية والتقليدية</text>
+  </g>
+
+  <!-- 12 Items Grid: 4 columns x 3 rows -->
+  <!-- Column width: 235, Gap X: 20 | Row height: 105, Gap Y: 15 -->
+
+  <!-- ROW 1 -->
+  <!-- 1. Fitted Dress -->
+  <g transform="translate(50, 95)">
+    <rect width="235" height="100" rx="14" fill="url(#itemGrad)" stroke="#14b8a6" stroke-width="1" stroke-opacity="0.4"/>
+    <rect x="12" y="14" width="38" height="38" rx="10" fill="#134e4a"/>
+    <text x="31" y="38" font-size="18" text-anchor="middle">👗</text>
+    <text x="60" y="30" fill="#ffffff" font-size="13" font-weight="700" class="ar-font">فستان مجسم</text>
+    <text x="60" y="46" fill="#2dd4bf" font-size="10" class="mono">Fitted Dress</text>
+    <text x="14" y="80" fill="#94a3b8" font-size="10" class="ar-font">بنس الصدر والخصر + تشريح أمامي وخلفي</text>
+  </g>
+
+  <!-- 2. Flare / A-Line Dress -->
+  <g transform="translate(305, 95)">
+    <rect width="235" height="100" rx="14" fill="url(#itemGrad)" stroke="#14b8a6" stroke-width="1" stroke-opacity="0.4"/>
+    <rect x="12" y="14" width="38" height="38" rx="10" fill="#134e4a"/>
+    <text x="31" y="38" font-size="18" text-anchor="middle">💃</text>
+    <text x="60" y="30" fill="#ffffff" font-size="13" font-weight="700" class="ar-font">فستان كلوش / إيه لاين</text>
+    <text x="60" y="46" fill="#2dd4bf" font-size="10" class="mono">Flare / A-Line Dress</text>
+    <text x="14" y="80" fill="#94a3b8" font-size="10" class="ar-font">اتساع انسيابي مع تحكم بنصف القطر</text>
+  </g>
+
+  <!-- 3. Mermaid Dress -->
+  <g transform="translate(560, 95)">
+    <rect width="235" height="100" rx="14" fill="url(#itemGrad)" stroke="#f59e0b" stroke-width="1" stroke-opacity="0.4"/>
+    <rect x="12" y="14" width="38" height="38" rx="10" fill="#78350f"/>
+    <text x="31" y="38" font-size="18" text-anchor="middle">🧜‍♀️</text>
+    <text x="60" y="30" fill="#ffffff" font-size="13" font-weight="700" class="ar-font">فستان سمكة (Mermaid)</text>
+    <text x="60" y="46" fill="#fcd34d" font-size="10" class="mono">Mermaid Dress</text>
+    <text x="14" y="80" fill="#94a3b8" font-size="10" class="ar-font">تجسيم عند الركبة مع ذيل درامي واسع</text>
+  </g>
+
+  <!-- 4. Empire Dress -->
+  <g transform="translate(815, 95)">
+    <rect width="235" height="100" rx="14" fill="url(#itemGrad)" stroke="#14b8a6" stroke-width="1" stroke-opacity="0.4"/>
+    <rect x="12" y="14" width="38" height="38" rx="10" fill="#134e4a"/>
+    <text x="31" y="38" font-size="18" text-anchor="middle">👑</text>
+    <text x="60" y="30" fill="#ffffff" font-size="13" font-weight="700" class="ar-font">فستان إمبراطوري (Empire)</text>
+    <text x="60" y="46" fill="#2dd4bf" font-size="10" class="mono">Empire Waist Dress</text>
+    <text x="14" y="80" fill="#94a3b8" font-size="10" class="ar-font">قصة صدر مرتفعة مع تنورة متهدلة ناعمة</text>
+  </g>
+
+  <!-- ROW 2 -->
+  <!-- 5. Abaya & Kaftan -->
+  <g transform="translate(50, 215)">
+    <rect width="235" height="100" rx="14" fill="url(#itemGrad)" stroke="#f59e0b" stroke-width="1" stroke-opacity="0.5"/>
+    <rect x="12" y="14" width="38" height="38" rx="10" fill="#78350f"/>
+    <text x="31" y="38" font-size="18" text-anchor="middle">✨</text>
+    <text x="60" y="30" fill="#ffffff" font-size="13" font-weight="700" class="ar-font">عباية وقفطان شرقي</text>
+    <text x="60" y="46" fill="#fcd34d" font-size="10" class="mono">Abaya &amp; Kaftan</text>
+    <text x="14" y="80" fill="#cbd5e1" font-size="10" class="ar-font">قصة فضفاضة خليجية ومغربية + أكمام كيمونو</text>
+  </g>
+
+  <!-- 6. Bodice Block -->
+  <g transform="translate(305, 215)">
+    <rect width="235" height="100" rx="14" fill="url(#itemGrad)" stroke="#14b8a6" stroke-width="1" stroke-opacity="0.4"/>
+    <rect x="12" y="14" width="38" height="38" rx="10" fill="#134e4a"/>
+    <text x="31" y="38" font-size="18" text-anchor="middle">📐</text>
+    <text x="60" y="30" fill="#ffffff" font-size="13" font-weight="700" class="ar-font">كورساج أساسي (Bodice)</text>
+    <text x="60" y="46" fill="#2dd4bf" font-size="10" class="mono">Bodice Block</text>
+    <text x="14" y="80" fill="#94a3b8" font-size="10" class="ar-font">أساس تفصيل البلوزات والقمصان والفساتين</text>
+  </g>
+
+  <!-- 7. Basic Skirt -->
+  <g transform="translate(560, 215)">
+    <rect width="235" height="100" rx="14" fill="url(#itemGrad)" stroke="#14b8a6" stroke-width="1" stroke-opacity="0.4"/>
+    <rect x="12" y="14" width="38" height="38" rx="10" fill="#134e4a"/>
+    <text x="31" y="38" font-size="18" text-anchor="middle">🩱</text>
+    <text x="60" y="30" fill="#ffffff" font-size="13" font-weight="700" class="ar-font">تنورة مستقيمة (Basic)</text>
+    <text x="60" y="46" fill="#2dd4bf" font-size="10" class="mono">Straight Skirt</text>
+    <text x="14" y="80" fill="#94a3b8" font-size="10" class="ar-font">بنس خصر أمامية وخلفية + فتحة مشي</text>
+  </g>
+
+  <!-- 8. Circle Skirt -->
+  <g transform="translate(815, 215)">
+    <rect width="235" height="100" rx="14" fill="url(#itemGrad)" stroke="#14b8a6" stroke-width="1" stroke-opacity="0.4"/>
+    <rect x="12" y="14" width="38" height="38" rx="10" fill="#134e4a"/>
+    <text x="31" y="38" font-size="18" text-anchor="middle">⭕</text>
+    <text x="60" y="30" fill="#ffffff" font-size="13" font-weight="700" class="ar-font">تنورة كلوش دائرية</text>
+    <text x="60" y="46" fill="#2dd4bf" font-size="10" class="mono">Circle Skirt (Full/Half)</text>
+    <text x="14" y="80" fill="#94a3b8" font-size="10" class="ar-font">حساب دقيق لقطر الخصر وتدلي القماش</text>
+  </g>
+
+  <!-- ROW 3 -->
+  <!-- 9. Basic Trouser -->
+  <g transform="translate(50, 335)">
+    <rect width="235" height="100" rx="14" fill="url(#itemGrad)" stroke="#14b8a6" stroke-width="1" stroke-opacity="0.4"/>
+    <rect x="12" y="14" width="38" height="38" rx="10" fill="#134e4a"/>
+    <text x="31" y="38" font-size="18" text-anchor="middle">👖</text>
+    <text x="60" y="30" fill="#ffffff" font-size="13" font-weight="700" class="ar-font">بنطال أساسي</text>
+    <text x="60" y="46" fill="#2dd4bf" font-size="10" class="mono">Basic Trouser</text>
+    <text x="14" y="80" fill="#94a3b8" font-size="10" class="ar-font">حساب دقيق لحجر البنطال والفخذ والقدم</text>
+  </g>
+
+  <!-- 10. Basic Sleeve -->
+  <g transform="translate(305, 335)">
+    <rect width="235" height="100" rx="14" fill="url(#itemGrad)" stroke="#14b8a6" stroke-width="1" stroke-opacity="0.4"/>
+    <rect x="12" y="14" width="38" height="38" rx="10" fill="#134e4a"/>
+    <text x="31" y="38" font-size="18" text-anchor="middle">🧵</text>
+    <text x="60" y="30" fill="#ffffff" font-size="13" font-weight="700" class="ar-font">كم أساسي مقوس</text>
+    <text x="60" y="46" fill="#2dd4bf" font-size="10" class="mono">Fitted Sleeve Block</text>
+    <text x="14" y="80" fill="#94a3b8" font-size="10" class="ar-font">تاج الكم (Cap Curve) متطابق مع الجيرو</text>
+  </g>
+
+  <!-- 11. Raglan Sleeve -->
+  <g transform="translate(560, 335)">
+    <rect width="235" height="100" rx="14" fill="url(#itemGrad)" stroke="#14b8a6" stroke-width="1" stroke-opacity="0.4"/>
+    <rect x="12" y="14" width="38" height="38" rx="10" fill="#134e4a"/>
+    <text x="31" y="38" font-size="18" text-anchor="middle">🥋</text>
+    <text x="60" y="30" fill="#ffffff" font-size="13" font-weight="700" class="ar-font">كم رغلان رياضي</text>
+    <text x="60" y="46" fill="#2dd4bf" font-size="10" class="mono">Raglan Sleeve</text>
+    <text x="14" y="80" fill="#94a3b8" font-size="10" class="ar-font">امتداد مباشر من الياقة لحرية حركة فائقة</text>
+  </g>
+
+  <!-- 12. Tailored Jacket Block -->
+  <g transform="translate(815, 335)">
+    <rect width="235" height="100" rx="14" fill="url(#itemGrad)" stroke="#f59e0b" stroke-width="1" stroke-opacity="0.5"/>
+    <rect x="12" y="14" width="38" height="38" rx="10" fill="#78350f"/>
+    <text x="31" y="38" font-size="18" text-anchor="middle">🧥</text>
+    <text x="60" y="30" fill="#ffffff" font-size="13" font-weight="700" class="ar-font">جاكيت وبليزر مهيكل</text>
+    <text x="60" y="46" fill="#fcd34d" font-size="10" class="mono">Tailored Jacket Block</text>
+    <text x="14" y="80" fill="#cbd5e1" font-size="10" class="ar-font">ياقة ريفير + قصة أميرة + تداخل أزرار</text>
+  </g>
+</svg>

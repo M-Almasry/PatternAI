@@ -1,0 +1,201 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 440" width="100%" height="100%" fill="none">
+  <defs>
+    <!-- Background Gradients -->
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#021a16"/>
+      <stop offset="35%" stop-color="#062e27"/>
+      <stop offset="70%" stop-color="#0d3830"/>
+      <stop offset="100%" stop-color="#021411"/>
+    </linearGradient>
+    
+    <radialGradient id="glowAmber" cx="80%" cy="30%" r="50%">
+      <stop offset="0%" stop-color="#f59e0b" stop-opacity="0.25"/>
+      <stop offset="100%" stop-color="#f59e0b" stop-opacity="0"/>
+    </radialGradient>
+
+    <radialGradient id="glowTeal" cx="20%" cy="80%" r="60%">
+      <stop offset="0%" stop-color="#14b8a6" stop-opacity="0.3"/>
+      <stop offset="100%" stop-color="#14b8a6" stop-opacity="0"/>
+    </radialGradient>
+
+    <linearGradient id="goldText" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#fbbf24"/>
+      <stop offset="50%" stop-color="#f59e0b"/>
+      <stop offset="100%" stop-color="#d97706"/>
+    </linearGradient>
+
+    <linearGradient id="tealLine" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2dd4bf" stop-opacity="0.8"/>
+      <stop offset="100%" stop-color="#0d9488" stop-opacity="0.2"/>
+    </linearGradient>
+
+    <linearGradient id="cardGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0.02"/>
+    </linearGradient>
+
+    <!-- CAD Pattern Grid -->
+    <pattern id="cadGrid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#14b8a6" stroke-width="0.75" stroke-opacity="0.12"/>
+      <circle cx="0" cy="0" r="1.5" fill="#14b8a6" fill-opacity="0.25"/>
+      <circle cx="40" cy="0" r="1.5" fill="#14b8a6" fill-opacity="0.25"/>
+      <circle cx="0" cy="40" r="1.5" fill="#14b8a6" fill-opacity="0.25"/>
+      <circle cx="40" cy="40" r="1.5" fill="#14b8a6" fill-opacity="0.25"/>
+    </pattern>
+
+    <!-- Filter for subtle drop shadow -->
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="120%">
+      <feDropShadow dx="0" dy="8" stdDeviation="16" flood-color="#000000" flood-opacity="0.5"/>
+    </filter>
+    <filter id="glowBadge" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="0" stdDeviation="6" flood-color="#14b8a6" flood-opacity="0.6"/>
+    </filter>
+  </defs>
+
+  <style>
+    .title { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; font-weight: 900; }
+    .ar-title { font-family: 'Tajawal', 'Segoe UI', sans-serif; font-weight: 800; }
+    .body-font { font-family: 'Segoe UI', system-ui, sans-serif; }
+    .mono { font-family: 'SF Mono', 'Courier New', monospace; }
+  </style>
+
+  <!-- Background Base -->
+  <rect width="1280" height="440" rx="24" fill="url(#bgGrad)"/>
+  <rect width="1280" height="440" rx="24" fill="url(#cadGrid)"/>
+  <rect width="1280" height="440" rx="24" fill="url(#glowAmber)"/>
+  <rect width="1280" height="440" rx="24" fill="url(#glowTeal)"/>
+
+  <!-- Border Highlight -->
+  <rect x="1.5" y="1.5" width="1277" height="437" rx="22.5" fill="none" stroke="#2dd4bf" stroke-width="1.5" stroke-opacity="0.3"/>
+
+  <!-- Geometric CAD Pattern Lines (Decorative Background) -->
+  <g opacity="0.45">
+    <!-- Bodice Pattern Curves -->
+    <path d="M 860 60 C 940 40, 1040 120, 1080 180 C 1120 240, 1180 320, 1220 400" fill="none" stroke="#2dd4bf" stroke-width="2" stroke-dasharray="8 6"/>
+    <path d="M 860 60 L 860 380 L 1120 380 L 1120 220 Z" fill="none" stroke="#f59e0b" stroke-width="1.5" stroke-opacity="0.4"/>
+    
+    <!-- Dart Lines (بنس الخياطة) -->
+    <path d="M 980 380 L 990 280 L 1000 380" fill="none" stroke="#f59e0b" stroke-width="2"/>
+    <circle cx="990" cy="280" r="3.5" fill="#f59e0b"/>
+    <path d="M 1120 180 L 1040 195 L 1120 210" fill="none" stroke="#f59e0b" stroke-width="2"/>
+    <circle cx="1040" cy="195" r="3.5" fill="#f59e0b"/>
+
+    <!-- Seam Allowance Parallel Curve -->
+    <path d="M 845 50 C 930 28, 1050 110, 1095 170 C 1135 230, 1195 310, 1235 390" fill="none" stroke="#2dd4bf" stroke-width="1" stroke-dasharray="3 3"/>
+
+    <!-- Grainline Arrow (خط اتجاه النسيج) -->
+    <g transform="translate(930, 140)">
+      <line x1="0" y1="0" x2="0" y2="160" stroke="#14b8a6" stroke-width="2"/>
+      <polygon points="0,-8 -5,4 5,4" fill="#14b8a6"/>
+      <polygon points="0,168 -5,156 5,156" fill="#14b8a6"/>
+      <text x="12" y="85" fill="#5eead4" font-size="10" font-family="monospace" letter-spacing="2">GRAINLINE ↕</text>
+    </g>
+
+    <!-- Calibration / Dimension Ruler Lines -->
+    <line x1="860" y1="395" x2="1120" y2="395" stroke="#94a3b8" stroke-width="1.5"/>
+    <line x1="860" y1="390" x2="860" y2="400" stroke="#94a3b8" stroke-width="1.5"/>
+    <line x1="1120" y1="390" x2="1120" y2="400" stroke="#94a3b8" stroke-width="1.5"/>
+    <text x="965" y="412" fill="#cbd5e1" font-size="11" font-family="monospace" text-anchor="middle">¼ Waist + 3cm Ease</text>
+  </g>
+
+  <!-- Left / Center Content -->
+  <g transform="translate(60, 55)">
+    <!-- Top Pill Badge -->
+    <g transform="translate(0, 0)">
+      <rect width="295" height="34" rx="17" fill="#0f766e" fill-opacity="0.5" stroke="#2dd4bf" stroke-width="1.2"/>
+      <circle cx="18" cy="17" r="5" fill="#f59e0b" filter="url(#glowBadge)"/>
+      <text x="32" y="22" fill="#ccfbf1" font-size="13" font-weight="700" class="ar-title">الجيل القادم من هندسة البترونات الذكية</text>
+    </g>
+
+    <!-- Main English Brand Title -->
+    <g transform="translate(0, 75)">
+      <text x="0" y="0" fill="#ffffff" font-size="52" class="title" letter-spacing="-1">Pattern<tspan fill="url(#goldText)">AI</tspan></text>
+      <text x="250" y="-18" fill="#14b8a6" font-size="16" font-weight="800" class="mono">v2.0 CAD ENGINE</text>
+    </g>
+
+    <!-- Arabic Main Headline -->
+    <g transform="translate(0, 120)">
+      <text x="0" y="0" fill="#f1f5f9" font-size="24" class="ar-title">المنظومة الذكية لتحويل صور الأزياء والقياسات إلى بترونات خياطة هندسية</text>
+      <text x="0" y="32" fill="#99f6e4" font-size="16" font-weight="600" class="ar-title">توليد تلقائي 100% مقاس دقيق جاهز للطباعة A4/A0 وتفصيل فوري بدون تعقيد</text>
+    </g>
+
+    <!-- Key Feature Badges Grid -->
+    <g transform="translate(0, 205)">
+      <!-- Badge 1: AI Vision -->
+      <g transform="translate(0, 0)">
+        <rect width="165" height="58" rx="14" fill="url(#cardGrad)" stroke="#14b8a6" stroke-width="1" stroke-opacity="0.3"/>
+        <circle cx="28" cy="29" r="14" fill="#134e4a"/>
+        <text x="28" y="34" font-size="14" text-anchor="middle" fill="#5eead4">👁️</text>
+        <text x="52" y="24" fill="#ffffff" font-size="13" font-weight="700" class="ar-title">تحليل الرؤية AI</text>
+        <text x="52" y="42" fill="#94a3b8" font-size="10" class="mono">Gemini 1.5 &amp; 2.0</text>
+      </g>
+
+      <!-- Badge 2: Parametric Engine -->
+      <g transform="translate(180, 0)">
+        <rect width="165" height="58" rx="14" fill="url(#cardGrad)" stroke="#14b8a6" stroke-width="1" stroke-opacity="0.3"/>
+        <circle cx="28" cy="29" r="14" fill="#78350f"/>
+        <text x="28" y="34" font-size="14" text-anchor="middle" fill="#fcd34d">📐</text>
+        <text x="52" y="24" fill="#ffffff" font-size="13" font-weight="700" class="ar-title">12 موديل هندسي</text>
+        <text x="52" y="42" fill="#94a3b8" font-size="10" class="mono">FreeSewing Algo</text>
+      </g>
+
+      <!-- Badge 3: A4 Tiler -->
+      <g transform="translate(360, 0)">
+        <rect width="165" height="58" rx="14" fill="url(#cardGrad)" stroke="#14b8a6" stroke-width="1" stroke-opacity="0.3"/>
+        <circle cx="28" cy="29" r="14" fill="#134e4a"/>
+        <text x="28" y="34" font-size="14" text-anchor="middle" fill="#5eead4">🖨️</text>
+        <text x="52" y="24" fill="#ffffff" font-size="13" font-weight="700" class="ar-title">طباعة A4 مقسمة</text>
+        <text x="52" y="42" fill="#94a3b8" font-size="10" class="mono">1:1 Exact Scaling</text>
+      </g>
+
+      <!-- Badge 4: Interactive Mannequin -->
+      <g transform="translate(540, 0)">
+        <rect width="165" height="58" rx="14" fill="url(#cardGrad)" stroke="#14b8a6" stroke-width="1" stroke-opacity="0.3"/>
+        <circle cx="28" cy="29" r="14" fill="#78350f"/>
+        <text x="28" y="34" font-size="14" text-anchor="middle" fill="#fcd34d">👗</text>
+        <text x="52" y="24" fill="#ffffff" font-size="13" font-weight="700" class="ar-title">مانيكان تفاعلي</text>
+        <text x="52" y="42" fill="#94a3b8" font-size="10" class="mono">16+ Body Points</text>
+      </g>
+    </g>
+
+    <!-- Technology Pills Stack Footer -->
+    <g transform="translate(0, 290)">
+      <text x="0" y="16" fill="#64748b" font-size="12" font-weight="700" class="mono">TECH STACK:</text>
+      <rect x="90" y="2" width="76" height="22" rx="11" fill="#0f172a" stroke="#334155"/>
+      <text x="128" y="16" fill="#38bdf8" font-size="10.5" font-weight="700" font-family="monospace" text-anchor="middle">Next.js 15</text>
+
+      <rect x="174" y="2" width="68" height="22" rx="11" fill="#0f172a" stroke="#334155"/>
+      <text x="208" y="16" fill="#38bdf8" font-size="10.5" font-weight="700" font-family="monospace" text-anchor="middle">React 19</text>
+
+      <rect x="250" y="2" width="85" height="22" rx="11" fill="#0f172a" stroke="#334155"/>
+      <text x="292.5" y="16" fill="#38bdf8" font-size="10.5" font-weight="700" font-family="monospace" text-anchor="middle">TypeScript</text>
+
+      <rect x="343" y="2" width="88" height="22" rx="11" fill="#0f172a" stroke="#334155"/>
+      <text x="387" y="16" fill="#38bdf8" font-size="10.5" font-weight="700" font-family="monospace" text-anchor="middle">TailwindCSS</text>
+
+      <rect x="439" y="2" width="65" height="22" rx="11" fill="#0f172a" stroke="#334155"/>
+      <text x="471.5" y="16" fill="#38bdf8" font-size="10.5" font-weight="700" font-family="monospace" text-anchor="middle">Prisma</text>
+
+      <rect x="512" y="2" width="65" height="22" rx="11" fill="#0f172a" stroke="#334155"/>
+      <text x="544.5" y="16" fill="#38bdf8" font-size="10.5" font-weight="700" font-family="monospace" text-anchor="middle">jsPDF</text>
+
+      <rect x="585" y="2" width="105" height="22" rx="11" fill="#0f172a" stroke="#334155"/>
+      <text x="637.5" y="16" fill="#fbbf24" font-size="10.5" font-weight="700" font-family="monospace" text-anchor="middle">Google Gemini</text>
+    </g>
+  </g>
+
+  <!-- Right Floating CAD Element -->
+  <g transform="translate(1080, 220)" filter="url(#shadow)">
+    <!-- Floating Tooltip Box -->
+    <rect x="-110" y="-80" width="220" height="95" rx="16" fill="#042f2e" stroke="#2dd4bf" stroke-width="1.5"/>
+    <circle cx="-85" cy="-55" r="10" fill="#14b8a6"/>
+    <text x="-85" y="-51" font-size="11" text-anchor="middle" fill="#ffffff">✂</text>
+    <text x="-65" y="-57" fill="#ffffff" font-size="13" font-weight="700" class="ar-title">بترون فستان مجسم</text>
+    <text x="-65" y="-42" fill="#5eead4" font-size="10" class="mono">Fitted Dress Block</text>
+    
+    <line x1="-95" y1="-25" x2="95" y2="-25" stroke="#134e4a" stroke-width="1"/>
+    
+    <text x="-95" y="-6" fill="#94a3b8" font-size="10" class="ar-title">محيط الصدر: <tspan fill="#fbbf24" font-weight="bold">92 سم</tspan></text>
+    <text x="5" y="-6" fill="#94a3b8" font-size="10" class="ar-title">سماح الخياطة: <tspan fill="#38bdf8" font-weight="bold">1.5 سم</tspan></text>
+  </g>
+</svg>
