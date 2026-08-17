@@ -28,11 +28,8 @@ export function generateBodiceBlockPattern(input: BodicePatternInput): PatternDr
   const armholeDepth = bustMm / 10 + 120; // ~210mm from neck point
 
   // 1. FRONT BODICE PIECE
-  const f_w = quarterBust + 60 + sa * 2;
-  const f_h = backLenMm + 40 + sa * 2;
-
-  const fx0 = sa;
-  const fy0 = sa + 20;
+  const fx0 = sa + 20;
+  const fy0 = sa + 30;
 
   // Points for front
   const f_neck_x = fx0 + neckRadius;
@@ -64,6 +61,9 @@ export function generateBodiceBlockPattern(input: BodicePatternInput): PatternDr
     Z
   `.trim();
 
+  const f_w = Math.max(f_armhole_x, f_side_waist_x) + sa + 35;
+  const f_h = f_center_waist_y + sa + 35;
+
   const frontPiece: PatternPiece = {
     id: "bodice-front",
     name: "كورساج / بلوزة - الأمام (قص 1 على ثنية القماش)",
@@ -83,8 +83,8 @@ export function generateBodiceBlockPattern(input: BodicePatternInput): PatternDr
   };
 
   // 2. BACK BODICE PIECE
-  const bx0 = sa + 20; // 2cm zipper allowance
-  const by0 = sa + 20;
+  const bx0 = sa + 25; // 2.5cm zipper allowance
+  const by0 = sa + 30;
   const b_neck_x = bx0 + neckRadius;
   const b_neck_y = by0 - 5;
   const b_shoulder_x = bx0 + halfShoulder;
@@ -101,24 +101,27 @@ export function generateBodiceBlockPattern(input: BodicePatternInput): PatternDr
   const b_dart_w = 24;
 
   const backCutPath = `
-    M ${sa} ${by0 + 20}
-    Q ${sa + 20} ${by0 + 5} ${b_neck_x} ${b_neck_y}
+    M ${sa + 10} ${by0 + 20}
+    Q ${sa + 25} ${by0 + 5} ${b_neck_x} ${b_neck_y}
     L ${b_shoulder_x} ${b_shoulder_y}
     C ${b_shoulder_x - 5} ${b_shoulder_y + 50}, ${b_armhole_x - 20} ${b_armhole_y - 30}, ${b_armhole_x} ${b_armhole_y}
     L ${b_side_waist_x} ${b_side_waist_y}
     L ${b_dart_x + b_dart_w / 2} ${b_side_waist_y}
     L ${b_dart_x} ${b_dart_y_top}
     L ${b_dart_x - b_dart_w / 2} ${b_side_waist_y}
-    L ${sa} ${b_center_waist_y}
+    L ${sa + 10} ${b_center_waist_y}
     Z
   `.trim();
+
+  const b_w = Math.max(b_armhole_x, b_side_waist_x) + sa + 35;
+  const b_h = b_center_waist_y + sa + 35;
 
   const backPiece: PatternPiece = {
     id: "bodice-back",
     name: "كورساج / بلوزة - الخلف (قص قطعتين)",
     cutCount: 2,
-    widthMm: f_w + 20,
-    heightMm: f_h,
+    widthMm: b_w,
+    heightMm: b_h,
     cutOutline: backCutPath,
     grainline: {
       start: { x: bx0 + 40, y: by0 + 40 },
@@ -130,8 +133,8 @@ export function generateBodiceBlockPattern(input: BodicePatternInput): PatternDr
     ],
   };
 
-  const totalWidth = f_w + backPiece.widthMm + 60;
-  const totalHeight = Math.max(f_h, backPiece.heightMm) + 40;
+  const totalWidth = f_w + b_w + 140;
+  const totalHeight = Math.max(f_h, b_h) + 140;
 
   return {
     id: `bodice-${Date.now()}`,

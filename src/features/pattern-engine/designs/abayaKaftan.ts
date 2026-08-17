@@ -23,11 +23,8 @@ export function generateAbayaKaftanPattern(input: AbayaPatternInput): PatternDra
   const cuffWidthMm = 170; // 17cm modest sleeve cuff opening
 
   // 1. FRONT ABAYA PIECE
-  const f_w = Math.max(flareMm, sleeveLenMm) + sa * 2 + 50;
-  const f_h = totalLenMm + sa * 2 + 40;
-
   const fx0 = sa + 20;
-  const fy0 = sa + 20;
+  const fy0 = sa + 30;
 
   const f_neck_x = fx0 + 85;
   const f_neck_y = fy0 - 15;
@@ -49,6 +46,9 @@ export function generateAbayaKaftanPattern(input: AbayaPatternInput): PatternDra
     Q ${(fx0 + f_hem_x) / 2} ${f_hem_y + 15} ${fx0} ${f_hem_y}
     Z
   `.trim();
+
+  const f_w = Math.max(f_cuff_x, f_hem_x) + sa + 40;
+  const f_h = f_hem_y + sa + 40;
 
   const frontPiece: PatternPiece = {
     id: "abaya-front",
@@ -77,7 +77,7 @@ export function generateAbayaKaftanPattern(input: AbayaPatternInput): PatternDra
 
   // 2. BACK ABAYA PIECE
   const bx0 = sa + 20;
-  const by0 = sa + 20;
+  const by0 = sa + 30;
 
   const b_neck_x = bx0 + 85;
   const b_neck_y = by0 - 5;
@@ -100,12 +100,15 @@ export function generateAbayaKaftanPattern(input: AbayaPatternInput): PatternDra
     Z
   `.trim();
 
+  const b_w = Math.max(b_cuff_x, b_hem_x) + sa + 40;
+  const b_h = b_hem_y + sa + 40;
+
   const backPiece: PatternPiece = {
     id: "abaya-back",
     name: "عباية / قفطان - الخلف (قص 1 على ثنية القماش)",
     cutCount: 1,
-    widthMm: f_w,
-    heightMm: f_h,
+    widthMm: b_w,
+    heightMm: b_h,
     cutOutline: backCutPath,
     grainline: {
       start: { x: bx0 + 50, y: by0 + 60 },
@@ -117,8 +120,8 @@ export function generateAbayaKaftanPattern(input: AbayaPatternInput): PatternDra
     ],
   };
 
-  const totalWidth = f_w + backPiece.widthMm + 60;
-  const totalHeight = Math.max(f_h, backPiece.heightMm) + 40;
+  const totalWidth = f_w + b_w + 140;
+  const totalHeight = Math.max(f_h, b_h) + 140;
 
   return {
     id: `abaya-${Date.now()}`,

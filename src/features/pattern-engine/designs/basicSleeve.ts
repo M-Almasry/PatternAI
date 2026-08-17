@@ -24,11 +24,11 @@ export function generateBasicSleevePattern(input: SleevePatternInput): PatternDr
   const halfBicep = (bicepMm + easeMm) / 2;
   const halfWrist = (wristMm + easeMm * 0.5) / 2;
 
-  const totalWidth = halfBicep * 2 + sa * 2 + 40;
-  const totalHeight = lengthMm + sa * 2 + 30;
+  const pieceWidth = halfBicep * 2 + sa * 2 + 50;
+  const pieceHeight = lengthMm + sa * 2 + 50;
 
-  const xCenter = totalWidth / 2;
-  const yCapTop = sa + 15;
+  const xCenter = pieceWidth / 2;
+  const yCapTop = sa + 20;
   const yBicepLine = yCapTop + capHeight;
   const yWrist = yCapTop + lengthMm;
 
@@ -53,8 +53,8 @@ export function generateBasicSleevePattern(input: SleevePatternInput): PatternDr
     id: "sleeve-piece",
     name: "بترون الكم الأساسي (قص قطعتين متقابلتين - يمين ويسار)",
     cutCount: 2,
-    widthMm: totalWidth,
-    heightMm: totalHeight,
+    widthMm: pieceWidth,
+    heightMm: pieceHeight,
     cutOutline: sleeveCutPath,
     grainline: {
       start: { x: xCenter, y: yCapTop + 30 },
@@ -77,8 +77,8 @@ export function generateBasicSleevePattern(input: SleevePatternInput): PatternDr
     id: `sleeve-${Date.now()}`,
     title: "بترون الكم الأساسي (Sleeve Block)",
     garmentType: "basic-sleeve",
-    totalWidthMm: totalWidth + 40,
-    totalHeightMm: totalHeight + 40,
+    totalWidthMm: pieceWidth + 100,
+    totalHeightMm: pieceHeight + 140,
     pieces: [sleevePiece],
     seamAllowanceMm: sa,
     createdDate: new Date().toLocaleDateString("ar-SA"),

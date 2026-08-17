@@ -31,11 +31,8 @@ export function generateFlareDressPattern(input: FlareDressPatternInput): Patter
   const armholeDepth = bustMm / 10 + 120;
 
   // 1. FRONT DRESS
-  const f_w = flareHemWidth + sa * 2 + 40;
-  const f_h = totalLenMm + sa * 2 + 30;
-
-  const fx0 = sa;
-  const fy0 = sa + 20;
+  const fx0 = sa + 20;
+  const fy0 = sa + 30;
 
   const f_neck_x = fx0 + 68;
   const f_neck_y = fy0 - 15;
@@ -62,6 +59,9 @@ export function generateFlareDressPattern(input: FlareDressPatternInput): Patter
     Z
   `.trim();
 
+  const f_w = f_hem_x + sa + 40;
+  const f_h = f_hem_y + sa + 40;
+
   const frontPiece: PatternPiece = {
     id: "dress-front",
     name: "فستان واسع (A-Line) - الأمام (قص 1 على ثنية القماش)",
@@ -80,8 +80,8 @@ export function generateFlareDressPattern(input: FlareDressPatternInput): Patter
   };
 
   // 2. BACK DRESS
-  const bx0 = sa + 20;
-  const by0 = sa + 20;
+  const bx0 = sa + 25;
+  const by0 = sa + 30;
 
   const b_neck_x = bx0 + 68;
   const b_neck_y = by0 - 5;
@@ -97,23 +97,26 @@ export function generateFlareDressPattern(input: FlareDressPatternInput): Patter
   const b_hem_y = by0 + totalLenMm;
 
   const backCutPath = `
-    M ${sa} ${by0 + 25}
-    Q ${sa + 20} ${by0 + 5} ${b_neck_x} ${b_neck_y}
+    M ${sa + 10} ${by0 + 25}
+    Q ${sa + 25} ${by0 + 5} ${b_neck_x} ${b_neck_y}
     L ${b_shoulder_x} ${b_shoulder_y}
     C ${b_shoulder_x - 5} ${b_shoulder_y + 50}, ${b_armhole_x - 20} ${b_armhole_y - 30}, ${b_armhole_x} ${b_armhole_y}
     Q ${b_waist_x + 5} ${(b_armhole_y + b_waist_y) / 2} ${b_waist_x} ${b_waist_y}
     Q ${b_hip_x + 5} ${(b_waist_y + b_hip_y) / 2} ${b_hip_x} ${b_hip_y}
     L ${b_hem_x} ${b_hem_y}
-    Q ${(sa + b_hem_x) / 2} ${b_hem_y + 10} ${sa} ${b_hem_y}
+    Q ${(sa + 10 + b_hem_x) / 2} ${b_hem_y + 10} ${sa + 10} ${b_hem_y}
     Z
   `.trim();
+
+  const b_w = b_hem_x + sa + 40;
+  const b_h = b_hem_y + sa + 40;
 
   const backPiece: PatternPiece = {
     id: "dress-back",
     name: "فستان واسع (A-Line) - الخلف (قص قطعتين للسحاب)",
     cutCount: 2,
-    widthMm: f_w + 30,
-    heightMm: f_h,
+    widthMm: b_w,
+    heightMm: b_h,
     cutOutline: backCutPath,
     grainline: {
       start: { x: bx0 + 50, y: by0 + 50 },
@@ -125,8 +128,8 @@ export function generateFlareDressPattern(input: FlareDressPatternInput): Patter
     ],
   };
 
-  const totalWidth = f_w + backPiece.widthMm + 60;
-  const totalHeight = Math.max(f_h, backPiece.heightMm) + 40;
+  const totalWidth = f_w + b_w + 140;
+  const totalHeight = Math.max(f_h, b_h) + 140;
 
   return {
     id: `dress-${Date.now()}`,

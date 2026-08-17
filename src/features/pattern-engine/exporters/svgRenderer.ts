@@ -13,10 +13,29 @@ export function renderPatternSvg(
     calibrationBox: true,
   }
 ): string {
-  const { totalWidthMm, totalHeightMm, pieces } = draft;
+  const { pieces } = draft;
+
+  const startOffsetX = 40;
+  const pieceGap = 60;
+  const startOffsetY = 30;
+
+  // Calculate actual total required width & height dynamically to guarantee 0% clipping
+  let accumulatedWidth = startOffsetX;
+  let maxPieceHeight = 600;
+
+  pieces.forEach((p) => {
+    accumulatedWidth += p.widthMm + pieceGap;
+    if (p.heightMm > maxPieceHeight) {
+      maxPieceHeight = p.heightMm;
+    }
+  });
+  accumulatedWidth += 20; // right padding margin
+
+  const svgWidth = Math.max(draft.totalWidthMm || 1200, accumulatedWidth);
+  const svgHeight = Math.max(draft.totalHeightMm || 1200, maxPieceHeight + startOffsetY + 130);
 
   let piecesSvg = "";
-  let offsetX = 40;
+  let offsetX = startOffsetX;
 
   pieces.forEach((piece) => {
     // 1. Separate Edge / Alignment labels from General piece info to eliminate collision
@@ -48,7 +67,7 @@ export function renderPatternSvg(
 
     // Piece group with translation
     piecesSvg += `
-      <g id="${piece.id}" transform="translate(${offsetX}, 30)">
+      <g id="${piece.id}" transform="translate(${offsetX}, ${startOffsetY})">
         <!-- Outer Cut Path (Black Line for Scissors) -->
         ${
           visibility.cutLines
@@ -150,11 +169,10 @@ export function renderPatternSvg(
                 .join("")}
             </g>
 
-            <!-- Dedicated Safe Edge Seam & Notch Labels (Guaranteed 35mm away from cut line) -->
+            <!-- Dedicated Safe Edge Seam & Notch Labels -->
             <g class="edge-labels" stroke="none" font-family="system-ui, Tajawal, sans-serif">
               ${edgeLabels
                 .map((lbl) => {
-                  // Push safely inside piece (minimum 35mm from outer boundary)
                   const safeX = Math.max(lbl.x, 38);
                   const transform = lbl.rotation
                     ? `transform="rotate(${lbl.rotation} ${safeX} ${lbl.y})"`
@@ -176,13 +194,13 @@ export function renderPatternSvg(
       </g>
     `;
 
-    offsetX += piece.widthMm + 60;
+    offsetX += piece.widthMm + pieceGap;
   });
 
   // 5x5 cm Calibration Square (50x50 mm)
   const calibrationBoxSvg = visibility.calibrationBox
     ? `
-    <g id="calibration-square" transform="translate(40, ${totalHeightMm - 90})">
+    <g id="calibration-square" transform="translate(40, ${svgHeight - 85})">
       <rect x="0" y="0" width="50" height="50" fill="#fffbeb" stroke="#d97706" stroke-width="2" stroke-dasharray="4 2" rx="6" />
       <g stroke="none" font-family="system-ui, Tajawal, sans-serif">
         <text x="25" y="18" font-size="8.5" font-weight="bold" fill="#78350f" text-anchor="middle" stroke="none">مربع معايرة</text>
@@ -196,9 +214,9 @@ export function renderPatternSvg(
   return `
     <svg
       xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 ${totalWidthMm} ${totalHeightMm}"
-      width="${totalWidthMm}"
-      height="${totalHeightMm}"
+      viewBox="0 0 ${svgWidth} ${svgHeight}"
+      width="${svgWidth}"
+      height="${svgHeight}"
       style="background-color: transparent;"
     >
       <defs>

@@ -31,7 +31,6 @@ export function generateBasicSkirtPattern(input: SkirtPatternInput): PatternDraf
   const dartSuppression = totalDifference - sideSuppression;
 
   // Front Piece (Cut 1 on fold)
-  // Width at hip = quarterHips, Height = lengthMm + hem (30mm)
   const hemAllowance = 30; // 3cm hem
   const frontFlareExtra = Math.tan((flareAngle * Math.PI) / 180) * (lengthMm - hipDepthMm);
   const frontBottomWidth = quarterHips + frontFlareExtra;
@@ -42,12 +41,8 @@ export function generateBasicSkirtPattern(input: SkirtPatternInput): PatternDraf
   const frontDartLength = 100; // 10cm depth
 
   // 1. FRONT PIECE SVG PATH
-  const f_w = quarterHips + frontFlareExtra + sa * 2;
-  const f_h = lengthMm + hemAllowance + sa * 2;
-
-  // Local coordinates inside front piece (origin with SA margin)
-  const fx0 = sa;
-  const fy0 = sa;
+  const fx0 = sa + 20;
+  const fy0 = sa + 25;
   const f_waist_end_x = fx0 + quarterHips - sideSuppression;
   const f_waist_end_y = fy0 - 10; // slight 1cm waist dip at side
   const f_hip_x = fx0 + quarterHips;
@@ -67,6 +62,9 @@ export function generateBasicSkirtPattern(input: SkirtPatternInput): PatternDraf
     L ${fx0} ${f_hem_y}
     Z
   `.trim();
+
+  const f_w = Math.max(f_hem_x, f_hip_x + 10) + sa + 35;
+  const f_h = f_hem_y + sa + 35;
 
   // Front Piece definition
   const frontPiece: PatternPiece = {
@@ -94,8 +92,8 @@ export function generateBasicSkirtPattern(input: SkirtPatternInput): PatternDraf
   const backFlareExtra = frontFlareExtra;
   const backBottomWidth = quarterHips + backFlareExtra;
 
-  const bx0 = sa + 20; // 20mm extra for back zipper seam
-  const by0 = sa;
+  const bx0 = sa + 25; // extra for back zipper seam
+  const by0 = sa + 25;
   const b_waist_end_x = bx0 + quarterHips - sideSuppression;
   const b_waist_end_y = by0 - 10;
   const b_hip_x = bx0 + quarterHips;
@@ -104,23 +102,26 @@ export function generateBasicSkirtPattern(input: SkirtPatternInput): PatternDraf
   const b_hem_y = by0 + lengthMm + hemAllowance;
 
   const backCutPath = `
-    M ${sa} ${by0}
+    M ${sa + 10} ${by0}
     L ${bx0 + backDartX - backDartWidth / 2} ${by0}
     L ${bx0 + backDartX} ${by0 + backDartLength}
     L ${bx0 + backDartX + backDartWidth / 2} ${by0}
     Q ${(bx0 + b_waist_end_x) / 2} ${by0 - 5} ${b_waist_end_x} ${b_waist_end_y}
     Q ${b_hip_x + 5} ${(b_waist_end_y + b_hip_y) / 2} ${b_hip_x} ${b_hip_y}
     L ${b_hem_x} ${b_hem_y}
-    L ${sa} ${b_hem_y}
+    L ${sa + 10} ${b_hem_y}
     Z
   `.trim();
+
+  const b_w = Math.max(b_hem_x, b_hip_x + 10) + sa + 35;
+  const b_h = b_hem_y + sa + 35;
 
   const backPiece: PatternPiece = {
     id: "skirt-back",
     name: "تنورة - الخلف (قص 2 متقابلين للسحاب)",
     cutCount: 2,
-    widthMm: f_w + 30,
-    heightMm: f_h,
+    widthMm: b_w,
+    heightMm: b_h,
     cutOutline: backCutPath,
     grainline: {
       start: { x: bx0 + 50, y: by0 + 50 },
@@ -133,8 +134,8 @@ export function generateBasicSkirtPattern(input: SkirtPatternInput): PatternDraf
     ],
   };
 
-  const totalWidth = f_w + backPiece.widthMm + 60;
-  const totalHeight = Math.max(f_h, backPiece.heightMm) + 40;
+  const totalWidth = f_w + b_w + 140;
+  const totalHeight = Math.max(f_h, b_h) + 140;
 
   return {
     id: `skirt-${Date.now()}`,
