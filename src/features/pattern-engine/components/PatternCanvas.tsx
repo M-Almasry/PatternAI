@@ -31,7 +31,7 @@ export function PatternCanvas({
   onToggleFullscreen,
 }: PatternCanvasProps) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const [scale, setScale] = useState(0.35); // Clean default initial preview scale
+  const [scale, setScale] = useState(0.4);
   const [position, setPosition] = useState({ x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState(false);
   const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
@@ -42,33 +42,41 @@ export function PatternCanvas({
 
   const svgContent = renderPatternSvg(draft, visibility);
 
-  // Compute exact fit-to-screen scale based on container dimensions
+  // Dynamic Fit-To-Screen Scale calculation
   const handleFitToScreen = useCallback(() => {
     if (!containerRef.current) return;
     const { clientWidth, clientHeight } = containerRef.current;
-    if (clientWidth === 0 || clientHeight === 0) return;
+    if (!clientWidth || !clientHeight) return;
 
-    const paddingX = 80;
-    const paddingY = 80;
-    const scaleX = (clientWidth - paddingX) / (draft.totalWidthMm || 1000);
-    const scaleY = (clientHeight - paddingY) / (draft.totalHeightMm || 1000);
+    const paddingX = 60;
+    const paddingY = 60;
+    const w = draft.totalWidthMm || 1200;
+    const h = draft.totalHeightMm || 1200;
+
+    const scaleX = (clientWidth - paddingX) / w;
+    const scaleY = (clientHeight - paddingY) / h;
     
-    // Fit comfortably with max 0.85 and min 0.1
-    const optimalScale = Math.min(Math.max(Math.min(scaleX, scaleY), 0.1), 0.85);
+    // Fit pattern entirely within screen with padding
+    const optimalScale = Math.min(Math.max(Math.min(scaleX, scaleY), 0.05), 1.2);
 
     setScale(optimalScale);
     setPosition({ x: 0, y: 0 });
   }, [draft.totalWidthMm, draft.totalHeightMm]);
 
-  // Automatically fit and center whenever the pattern draft changes or on mount
+  // Automatically fit and center on mount, garment change, and resize
   useEffect(() => {
-    // Initial auto-fit timeout to allow layout to settle
     const timer = setTimeout(() => {
       handleFitToScreen();
-    }, 50);
+    }, 60);
 
-    return () => clearTimeout(timer);
-  }, [draft.id, draft.garmentType, draft.totalWidthMm, draft.totalHeightMm, handleFitToScreen]);
+    const handleResize = () => handleFitToScreen();
+    window.addEventListener("resize", handleResize);
+
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("resize", handleResize);
+    };
+  }, [draft.id, draft.garmentType, draft.totalWidthMm, draft.totalHeightMm, isFullscreen, handleFitToScreen]);
 
   // Actual 1:1 Scale
   const handleActualScale = () => {
@@ -77,7 +85,7 @@ export function PatternCanvas({
   };
 
   const handleZoomIn = () => setScale((prev) => Math.min(prev * 1.2, 5.0));
-  const handleZoomOut = () => setScale((prev) => Math.max(prev / 1.2, 0.08));
+  const handleZoomOut = () => setScale((prev) => Math.max(prev / 1.2, 0.05));
 
   // Key listeners (Space for Hand tool, ESC for fullscreen, +, -, 0, 1, ?)
   useEffect(() => {
@@ -153,7 +161,7 @@ export function PatternCanvas({
     if (e.ctrlKey || e.metaKey) {
       // Pinch to Zoom centered at mouse position
       const zoomFactor = e.deltaY < 0 ? 1.08 : 0.92;
-      const newScale = Math.min(Math.max(scale * zoomFactor, 0.08), 5.0);
+      const newScale = Math.min(Math.max(scale * zoomFactor, 0.05), 5.0);
 
       if (containerRef.current) {
         const rect = containerRef.current.getBoundingClientRect();
